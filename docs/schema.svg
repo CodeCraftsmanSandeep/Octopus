@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 520" role="img" aria-labelledby="title desc">
+  <title id="title">Octopus Studio relational schema</title>
+  <desc id="desc">Users own repositories. Repositories hold files and commits. Sessions belong to users.</desc>
+  <rect width="980" height="520" fill="#f6f0e6"/>
+  <text x="40" y="48" font-family="Georgia, serif" font-size="28" fill="#1b1714">Octopus Studio schema</text>
+  <text x="40" y="74" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#5c534b">Underlined names are primary keys. Arrows are foreign keys.</text>
+
+  <g font-family="Helvetica, Arial, sans-serif">
+    <rect x="40" y="110" width="250" height="210" rx="16" fill="#fffaf3" stroke="#e2d5c4"/>
+    <rect x="40" y="110" width="250" height="40" rx="16" fill="#1f6a64"/>
+    <rect x="40" y="134" width="250" height="16" fill="#1f6a64"/>
+    <text x="58" y="136" font-size="16" font-weight="700" fill="#f6f0e6">users</text>
+    <text x="58" y="172" font-size="14" fill="#1b1714"><tspan text-decoration="underline">id</tspan></text>
+    <text x="58" y="194" font-size="14" fill="#1b1714">username</text>
+    <text x="58" y="216" font-size="14" fill="#1b1714">name</text>
+    <text x="58" y="238" font-size="14" fill="#1b1714">email</text>
+    <text x="58" y="260" font-size="14" fill="#1b1714">password_hash</text>
+    <text x="58" y="282" font-size="14" fill="#1b1714">bio</text>
+    <text x="58" y="304" font-size="14" fill="#1b1714">created_at</text>
+
+    <rect x="40" y="360" width="250" height="120" rx="16" fill="#fffaf3" stroke="#e2d5c4"/>
+    <rect x="40" y="360" width="250" height="40" rx="16" fill="#1f6a64"/>
+    <rect x="40" y="384" width="250" height="16" fill="#1f6a64"/>
+    <text x="58" y="386" font-size="16" font-weight="700" fill="#f6f0e6">sessions</text>
+    <text x="58" y="422" font-size="14" fill="#1b1714"><tspan text-decoration="underline">token</tspan></text>
+    <text x="58" y="444" font-size="14" fill="#d85a3a">user_id → users.id</text>
+    <text x="58" y="466" font-size="14" fill="#1b1714">created_at</text>
+
+    <rect x="365" y="110" width="250" height="232" rx="16" fill="#fffaf3" stroke="#e2d5c4"/>
+    <rect x="365" y="110" width="250" height="40" rx="16" fill="#d85a3a"/>
+    <rect x="365" y="134" width="250" height="16" fill="#d85a3a"/>
+    <text x="383" y="136" font-size="16" font-weight="700" fill="#f6f0e6">repos</text>
+    <text x="383" y="172" font-size="14" fill="#1b1714"><tspan text-decoration="underline">id</tspan></text>
+    <text x="383" y="194" font-size="14" fill="#d85a3a">owner_id → users.id</text>
+    <text x="383" y="216" font-size="14" fill="#1b1714">name</text>
+    <text x="383" y="238" font-size="14" fill="#1b1714">description</text>
+    <text x="383" y="260" font-size="14" fill="#1b1714">is_public</text>
+    <text x="383" y="282" font-size="14" fill="#1b1714">created_at</text>
+    <text x="383" y="304" font-size="14" fill="#1b1714">updated_at</text>
+
+    <rect x="690" y="110" width="250" height="188" rx="16" fill="#fffaf3" stroke="#e2d5c4"/>
+    <rect x="690" y="110" width="250" height="40" rx="16" fill="#1b1714"/>
+    <rect x="690" y="134" width="250" height="16" fill="#1b1714"/>
+    <text x="708" y="136" font-size="16" font-weight="700" fill="#f6f0e6">files</text>
+    <text x="708" y="172" font-size="14" fill="#1b1714"><tspan text-decoration="underline">id</tspan></text>
+    <text x="708" y="194" font-size="14" fill="#d85a3a">repo_id → repos.id</text>
+    <text x="708" y="216" font-size="14" fill="#1b1714">path</text>
+    <text x="708" y="238" font-size="14" fill="#1b1714">content</text>
+    <text x="708" y="260" font-size="14" fill="#1b1714">updated_at</text>
+
+    <rect x="690" y="330" width="250" height="170" rx="16" fill="#fffaf3" stroke="#e2d5c4"/>
+    <rect x="690" y="330" width="250" height="40" rx="16" fill="#1b1714"/>
+    <rect x="690" y="354" width="250" height="16" fill="#1b1714"/>
+    <text x="708" y="356" font-size="16" font-weight="700" fill="#f6f0e6">commits</text>
+    <text x="708" y="392" font-size="14" fill="#1b1714"><tspan text-decoration="underline">id</tspan></text>
+    <text x="708" y="414" font-size="14" fill="#d85a3a">repo_id → repos.id</text>
+    <text x="708" y="436" font-size="14" fill="#d85a3a">author_id → users.id</text>
+    <text x="708" y="458" font-size="14" fill="#1b1714">message</text>
+    <text x="708" y="480" font-size="14" fill="#1b1714">created_at</text>
+  </g>
+
+  <path d="M290 210 H365" stroke="#d85a3a" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M165 320 V360" stroke="#d85a3a" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M615 200 H690" stroke="#d85a3a" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M490 342 V400 H690" stroke="#d85a3a" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#d85a3a"/>
+    </marker>
+  </defs>
+</svg>

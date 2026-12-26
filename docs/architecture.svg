@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 420" role="img" aria-labelledby="title desc">
+  <title id="title">Octopus Studio architecture</title>
+  <desc id="desc">The browser talks to one Express process, which stores data in a SQLite file.</desc>
+  <rect width="980" height="420" fill="#f6f0e6"/>
+  <text x="40" y="48" font-family="Georgia, serif" font-size="28" fill="#1b1714">Octopus Studio architecture</text>
+  <text x="40" y="74" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#5c534b">One process serves the website and the API. Data lives in one SQLite file.</text>
+
+  <g font-family="Helvetica, Arial, sans-serif">
+    <rect x="40" y="120" width="260" height="220" rx="18" fill="#fffaf3" stroke="#e2d5c4"/>
+    <rect x="40" y="120" width="260" height="44" rx="18" fill="#1f6a64"/>
+    <rect x="40" y="146" width="260" height="18" fill="#1f6a64"/>
+    <text x="58" y="148" font-size="16" font-weight="700" fill="#f6f0e6">Browser</text>
+    <text x="58" y="196" font-size="14" fill="#1b1714">public/index.html</text>
+    <text x="58" y="220" font-size="14" fill="#1b1714">public/app.js</text>
+    <text x="58" y="244" font-size="14" fill="#1b1714">public/styles.css</text>
+    <text x="58" y="280" font-size="13" fill="#5c534b">Single-page studio UI</text>
+    <text x="58" y="302" font-size="13" fill="#5c534b">Tour state in localStorage</text>
+
+    <rect x="360" y="120" width="260" height="220" rx="18" fill="#fffaf3" stroke="#e2d5c4"/>
+    <rect x="360" y="120" width="260" height="44" rx="18" fill="#d85a3a"/>
+    <rect x="360" y="146" width="260" height="18" fill="#d85a3a"/>
+    <text x="378" y="148" font-size="16" font-weight="700" fill="#f6f0e6">Express server</text>
+    <text x="378" y="196" font-size="14" fill="#1b1714">server/index.js</text>
+    <text x="378" y="220" font-size="14" fill="#1b1714">server/db.js</text>
+    <text x="378" y="244" font-size="14" fill="#1b1714">server/demo-catalog.js</text>
+    <text x="378" y="280" font-size="13" fill="#5c534b">Static files + JSON API</text>
+    <text x="378" y="302" font-size="13" fill="#5c534b">Cookie sessions</text>
+
+    <rect x="680" y="120" width="260" height="220" rx="18" fill="#fffaf3" stroke="#e2d5c4"/>
+    <rect x="680" y="120" width="260" height="44" rx="18" fill="#1b1714"/>
+    <rect x="680" y="146" width="260" height="18" fill="#1b1714"/>
+    <text x="698" y="148" font-size="16" font-weight="700" fill="#f6f0e6">SQLite</text>
+    <text x="698" y="196" font-size="14" fill="#1b1714">data/octopus.db</text>
+    <text x="698" y="220" font-size="14" fill="#1b1714">users, sessions</text>
+    <text x="698" y="244" font-size="14" fill="#1b1714">repos, files, commits</text>
+    <text x="698" y="280" font-size="13" fill="#5c534b">Created on first start</text>
+    <text x="698" y="302" font-size="13" fill="#5c534b">Demo desks loaded then</text>
+  </g>
+
+  <path d="M300 230 H360" stroke="#d85a3a" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M620 230 H680" stroke="#d85a3a" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="308" y="218" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#5c534b">HTTP</text>
+  <text x="632" y="218" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#5c534b">SQL</text>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#d85a3a"/>
+    </marker>
+  </defs>
+</svg>

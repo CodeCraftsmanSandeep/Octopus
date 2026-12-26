@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-label="Ink garden with stems and paper labels">
+  <rect width="960" height="540" fill="#f6f0e6"/>
+  <path d="M180 430c20-120 10-180 70-250" fill="none" stroke="#1f6a64" stroke-width="10" stroke-linecap="round"/>
+  <path d="M250 250c40-10 70 20 78 54" fill="#1f6a64"/>
+  <path d="M430 430c-10-140 40-190 20-270" fill="none" stroke="#d85a3a" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="456" cy="150" r="34" fill="#d85a3a"/>
+  <path d="M700 430c30-110-20-170 40-250" fill="none" stroke="#8d5a3c" stroke-width="10" stroke-linecap="round"/>
+  <path d="M740 210c46 8 70 46 62 84" fill="#c9845a"/>
+  <rect x="150" y="430" width="660" height="16" rx="8" fill="#e2d5c4"/>
+  <text x="72" y="88" fill="#1b1714" font-family="Georgia, serif" font-size="52">Ink Garden</text>
+  <text x="72" y="132" fill="#5c534b" font-family="Georgia, serif" font-size="22">Sketches, labels, and growing notes</text>
+</svg>

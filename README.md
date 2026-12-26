@@ -1,76 +1,119 @@
-# 🐙 Octopus: Dive into a World of Collaborative Development
+# Octopus Studio
 
-Welcome to the vibrant and dynamic world of **Octopus** 🐙! This project is inspired by the collaborative features of GitHub, aiming to build a cloud-based application platform that brings developers together in a seamless and interactive environment.
+A quieter home for the code you keep. Log in, open a room, keep files, and leave commits.
 
----
+![Node 22+](https://img.shields.io/badge/Node-22%2B-1f6a64?style=flat-square)
+![Express](https://img.shields.io/badge/Express-one%20process-d85a3a?style=flat-square)
+![SQLite](https://img.shields.io/badge/SQLite-one%20file-1b1714?style=flat-square)
+![Demo login](https://img.shields.io/badge/demo%20login-demo%20%2F%20octopus-5c534b?style=flat-square)
 
-<p align="center">
-  <img src="media/octopus_swimming.gif" alt="Octopus Swimming Animation"/>
-</p>
+![Octopus Studio at a glance](docs/summary.png)
 
----
+![Octopus Studio home](docs/home.png)
 
-## 🌟 Table of Contents
+Octopus Studio is a small repository studio. The layout is a **desk** and a set of **rooms**, with a real octopus swimming on the home and login pages. Visitors can walk through public rooms. Owners edit files and leave commits.
 
-| 📄 **Title** | 📝 **Notes** |
-|:------------|:-------------|
-| [project_report.pdf](project_report.pdf) | Comprehensive report detailing the vision, architecture, and development of Octopus 🐙. |
-| [front_end](front_end) | The current front-end implementation of the platform, showcasing the UI/UX. |
-| [media](media/) | Collection of images and GIFs used within the project. *(Can be ignored)* |
+## Try it in 30 seconds
 
----
+```bash
+npm install
+npm start
+```
 
-## 🏗️ Design Overview
+Open [http://localhost:4173](http://localhost:4173). Needs Node.js 22 or newer.
 
-The foundation of **Octopus** is built upon robust database models that logically represent a real-world enterprise. The current design leverages a **relational model** to efficiently manage and query vast amounts of data.
+| Try this | How |
+| --- | --- |
+| Look around | Open **Explore** and walk into `paper-lantern` or `tide-notes` |
+| Log in | Username `demo`, password `octopus` |
+| See a private room | After login, open `private-drafts` on the demo desk |
+| Learn the studio | Follow the short tour, or skip it and reopen it with **How to use** |
 
-### 🔍 Relational Model
+The first start creates `data/octopus.db` and loads the demo desks.
 
-The design of Octopus utilizes an Entity-Relationship (ER) model to abstract and represent the underlying data structure. Here's a snapshot of the relational model currently implemented:
+## What you can do
 
-![media/relational_model.jpg](media/relational_model.jpg)
+- Create an account or log in
+- Walk through public rooms without an account
+- Open a repository, add files, edit them, and leave a commit
+- Keep a private room that only the owner can see
+- Preview Markdown, SVG, and HTML in the browser
 
-### 🖥️ User Views and Privileges
+![Login](docs/login.png)
 
-The platform caters to different user roles, each with specific privileges and access levels. The following diagram illustrates the varying levels of access for the three primary user types in the current version of **Octopus**:
+![A public room](docs/room.png)
 
-![media/views.jpg](media/views.jpg)
+## Demo desks
 
----
+All of these usernames use the password `octopus`.
 
-## ⚙️ PostgreSQL and Advanced Techniques
+| Username | Desk | Public room |
+| --- | --- | --- |
+| `demo` | Guest desk for trying the studio | `tide-notes` |
+| `mira` | Studio sites and notes | `paper-lantern`, `ink-garden` |
+| `arjun` | Coast and weather notes | `monsoon-map` |
+| `lina` | Ceramics catalog | `kiln-notes` |
+| `noah` | Small harbor game | `night-ferry` |
 
-The backend of **Octopus** is powered by **PostgreSQL**, one of the most powerful and feature-rich database management systems available. The implementation involves:
+The seeded catalog has **5 desks**, **7 rooms**, **35 files**, and **19 commits**. `private-drafts` stays on the demo desk until someone logs in as `demo`.
 
-- **Sophisticated Techniques**: Utilization of advanced features like **recursive triggers** and **encryption** ensures data integrity and security.
-- **Memory Optimizations**: Strategic use of memory to accelerate query processing and reduce latency, significantly improving performance.
-- **Recursive Triggers**: Enables complex operations by automatically triggering nested actions, making the database self-sustaining and highly efficient.
-- **Encryption**: Implements robust encryption protocols to secure sensitive data, ensuring that privacy is maintained at all times.
-- **Optimizations**: Memory optimization techniques have been used to save time, ensuring that every bit of performance is squeezed out from the available resources.
+## System design
 
-The PostgreSQL codebase is not only highly optimized but also intricate, reflecting a deep understanding of database internals and a commitment to delivering top-notch performance.
+One Node process serves the website and the JSON API. SQLite keeps the data in one file. The browser never talks to the database.
 
----
+```mermaid
+flowchart LR
+  Browser["Browser<br/>public/"] -->|HTTP| Express["Express<br/>server/"]
+  Express -->|SQL| SQLite["SQLite<br/>data/octopus.db"]
+```
 
-## ⚠️ Disclaimer
+![Octopus Studio architecture](docs/architecture.png)
 
-This project is a labor of love and a rich learning experience. While **Octopus** has immense potential for growth, it is crucial to recognize that it is a solo endeavor, and as such, it may not rival industry giants like GitHub or GitLab in terms of stability or feature set. However, the purpose of this project extends far beyond competition:
+| Decision | Why it is here |
+| --- | --- |
+| One process | `npm start` is enough to run the studio locally or on a host |
+| SQLite | Anyone can clone the repo without Postgres or a connection string |
+| Cookie sessions | The login token stays in an `HttpOnly` cookie named `octopus_session` |
+| Public and private rooms | Visitors can read public rooms. Only the owner can edit or commit |
+| Files in the database | Each file is a path plus text. Drawings and notes stay easy to preview |
+| Demo catalog | Five desks load on start so a visitor has rooms to open |
 
-- **Algorithmic Mastery**: Crafting sophisticated algorithms that solve complex problems.
-- **Codebase Management**: Gaining experience in managing and scaling large codebases.
-- **Effective Documentation**: Learning the importance of clear, concise, and comprehensive documentation.
+![Request flow](docs/request-flow.png)
 
-The knowledge and skills acquired through this project are invaluable, akin to the experience a Computer Science student gains from building a prototype compiler. While not aiming to create a new standard, the process deepens understanding and hones skills that will be applicable in future endeavors.
+![Who can do what](docs/access.png)
 
----
+The full design notes, access rules, and API list are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## 📚 References
+## Schema
 
-1. **Database System Concepts (7th Edition)**: Most of the database design and implementation techniques are inspired by this foundational text. [Explore here](https://db-book.com/).
-2. **PostgreSQL Documentation**: For in-depth insights and guidance on PostgreSQL, refer to the official documentation. [Read more](https://www.postgresql.org/docs/current/index.html).
+Five tables: people, sessions, rooms, files, and commits.
 
----
+![Octopus Studio schema](docs/schema.png)
 
-Feel free to explore, contribute, or just marvel at the intricacies of **Octopus** 🐙. This project is more than code—it's a journey of discovery, learning, and innovation. 🌊
+The same layout is in [schema.sql](schema.sql).
 
----
+## Run locally
+
+```bash
+npm install
+npm start
+```
+
+Then open [http://localhost:4173](http://localhost:4173).
+
+## Project layout
+
+```text
+Octopus/
+├── public/          Pages, styles, demo drawings, and the octopus clip
+├── server/          Login, rooms, files, and commits
+├── docs/            Screenshots, diagrams, and architecture notes
+├── schema.sql       Table layout used by the app
+├── data/            Local database, created on first start
+├── package.json
+└── README.md
+```
+
+## Host it
+
+Set `PORT` if the host asks for one, then run `npm start`. One process serves the website and the API. `render.yaml` is included for a Node host.

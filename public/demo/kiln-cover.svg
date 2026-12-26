@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-label="Ceramic bowls on a studio shelf">
+  <rect width="960" height="540" fill="#f3e6d4"/>
+  <rect x="0" y="390" width="960" height="150" fill="#e2c7a8"/>
+  <rect x="80" y="168" width="800" height="18" fill="#8d5a3c"/>
+  <rect x="80" y="300" width="800" height="18" fill="#8d5a3c"/>
+  <ellipse cx="230" cy="250" rx="78" ry="28" fill="#d85a3a"/>
+  <path d="M152 250c8 58 148 58 156 0" fill="#b44428"/>
+  <ellipse cx="470" cy="246" rx="70" ry="24" fill="#1f6a64"/>
+  <path d="M400 246c8 54 132 54 140 0" fill="#174e4a"/>
+  <ellipse cx="700" cy="252" rx="84" ry="26" fill="#c9845a"/>
+  <path d="M616 252c10 56 158 56 168 0" fill="#8d5a3c"/>
+  <ellipse cx="300" cy="150" rx="54" ry="18" fill="#f6f0e6"/>
+  <path d="M246 150c6 36 102 36 108 0" fill="#efe6d8"/>
+  <text x="80" y="88" fill="#1b1714" font-family="Georgia, serif" font-size="52">Kiln Notes</text>
+  <text x="80" y="128" fill="#5c534b" font-family="Georgia, serif" font-size="22">A catalog of bowls, glazes, and firing days</text>
+</svg>

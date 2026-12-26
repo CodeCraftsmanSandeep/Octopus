@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-label="Night ferry crossing a dark harbor">
+  <rect width="960" height="540" fill="#121820"/>
+  <circle cx="780" cy="96" r="36" fill="#f6f0e6"/>
+  <g fill="#f6f0e6" opacity="0.7">
+    <circle cx="120" cy="70" r="2"/>
+    <circle cx="210" cy="110" r="2"/>
+    <circle cx="340" cy="60" r="2"/>
+    <circle cx="520" cy="90" r="2"/>
+    <circle cx="640" cy="48" r="2"/>
+  </g>
+  <path d="M0 360c160-30 260 20 420-8s250-40 540 10v178H0z" fill="#1b3a4a"/>
+  <path d="M250 318h280l40 46H220z" fill="#d85a3a"/>
+  <rect x="300" y="268" width="150" height="50" rx="8" fill="#f6f0e6"/>
+  <rect x="322" y="282" width="28" height="22" fill="#1f6a64"/>
+  <rect x="362" y="282" width="28" height="22" fill="#1f6a64"/>
+  <rect x="402" y="282" width="28" height="22" fill="#1f6a64"/>
+  <rect x="368" y="236" width="16" height="32" fill="#cbbba8"/>
+  <text x="72" y="96" fill="#f6f0e6" font-family="Georgia, serif" font-size="52">Night Ferry</text>
+  <text x="72" y="140" fill="#c9d6df" font-family="Georgia, serif" font-size="22">A small harbor game in progress</text>
+</svg>
