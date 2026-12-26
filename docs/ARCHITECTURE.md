@@ -12,7 +12,7 @@ Octopus Studio is a small repository studio. A person logs in, opens rooms, keep
 
 | Part | Role |
 | --- | --- |
-| `public/` | Browser UI: pages, styles, demo drawings, octopus clip |
+| `public/` | Browser UI: pages, styles, demo drawings, interactive octopus |
 | `server/index.js` | HTTP routes for login, rooms, files, and commits |
 | `server/db.js` | SQLite setup, password hashing, demo seed |
 | `server/demo-catalog.js` | Demo people and rooms |

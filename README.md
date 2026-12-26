@@ -11,7 +11,7 @@ A quieter home for the code you keep. Log in, open a room, keep files, and leave
 
 ![Octopus Studio home](docs/home.png)
 
-Octopus Studio is a small repository studio. The layout is a **desk** and a set of **rooms**, with a real octopus swimming on the home and login pages. Visitors can walk through public rooms. Owners edit files and leave commits.
+Octopus Studio is a small repository studio. The layout is a **desk** and a set of **rooms**. An interactive octopus watches the cursor and reacts when you tap it. Visitors can walk through public rooms. Owners edit files and leave commits.
 
 ## Try it in 30 seconds
 
@@ -105,7 +105,7 @@ Then open [http://localhost:4173](http://localhost:4173).
 
 ```text
 Octopus/
-├── public/          Pages, styles, demo drawings, and the octopus clip
+├── public/          Pages, styles, demo drawings, and the interactive octopus
 ├── server/          Login, rooms, files, and commits
 ├── docs/            Screenshots, diagrams, and architecture notes
 ├── schema.sql       Table layout used by the app
