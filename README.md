@@ -6,6 +6,9 @@ A quieter home for the code you keep. Log in, open a room, keep files, and leave
 ![Express](https://img.shields.io/badge/Express-one%20process-d85a3a?style=flat-square)
 ![SQLite](https://img.shields.io/badge/SQLite-one%20file-1b1714?style=flat-square)
 ![Demo login](https://img.shields.io/badge/demo%20login-demo%20%2F%20octopus-5c534b?style=flat-square)
+![Live](https://img.shields.io/badge/live-octopus--studio.onrender.com-1f6a64?style=flat-square)
+
+**Live studio:** [https://octopus-studio.onrender.com](https://octopus-studio.onrender.com)
 
 ![Octopus Studio at a glance](docs/summary.png)
 
@@ -15,12 +18,16 @@ Octopus Studio is a small repository studio. The layout is a **desk** and a set 
 
 ## Try it in 30 seconds
 
+Open [https://octopus-studio.onrender.com](https://octopus-studio.onrender.com). The free host can take a minute to wake if it has been idle.
+
+Or run it locally. Needs Node.js 22 or newer.
+
 ```bash
 npm install
 npm start
 ```
 
-Open [http://localhost:4173](http://localhost:4173). Needs Node.js 22 or newer.
+Open [http://localhost:4173](http://localhost:4173).
 
 | Try this | How |
 | --- | --- |
@@ -116,4 +123,8 @@ Octopus/
 
 ## Host it
 
+The live copy is [https://octopus-studio.onrender.com](https://octopus-studio.onrender.com). Render builds from `main` on every push.
+
 Set `PORT` if the host asks for one, then run `npm start`. One process serves the website and the API. `render.yaml` is included for a Node host.
+
+The free Render disk is temporary. A restart recreates the demo desks. Demo login stays `demo` / `octopus`.
