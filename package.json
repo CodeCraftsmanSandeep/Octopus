@@ -2,7 +2,7 @@
   "name": "octopus-studio",
   "version": "1.0.0",
   "private": true,
-  "description": "Octopus Studio is a small repository studio for rooms, files, and commits.",
+  "description": "Deployed full-stack repository studio with login, public and private rooms, files, and commits.",
   "main": "server/index.js",
   "scripts": {
     "start": "node server/index.js",

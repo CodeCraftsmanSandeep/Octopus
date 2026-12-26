@@ -1,6 +1,6 @@
 # Octopus Studio
 
-A quieter home for the code you keep. Log in, open a room, keep files, and leave commits.
+A live full-stack repository studio. Log in, open a room, keep files, and leave commits.
 
 ![Node 22+](https://img.shields.io/badge/Node-22%2B-1f6a64?style=flat-square)
 ![Express](https://img.shields.io/badge/Express-one%20process-d85a3a?style=flat-square)
@@ -12,7 +12,7 @@ A quieter home for the code you keep. Log in, open a room, keep files, and leave
 
 **Release:** [v1.0.0](https://github.com/CodeCraftsmanSandeep/octopus-studio/releases/tag/v1.0.0)
 
-Octopus Studio is a small repository studio. The layout is a **desk** and a set of **rooms**. A cartoon developer octopus watches the cursor and reacts when you tap it. Visitors can walk through public rooms. Owners edit files and leave commits.
+Octopus Studio is a deployed full-stack app: Node.js, Express, SQLite, cookie sessions, and public or private rooms. The layout is a **desk** and a set of **rooms**. A cartoon developer octopus watches the cursor and reacts when you tap it. Visitors can walk through public rooms. Owners edit files and leave commits.
 
 | Seeded demo | Count |
 | --- | --- |
