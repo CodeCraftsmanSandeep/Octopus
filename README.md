@@ -10,6 +10,8 @@ A quieter home for the code you keep. Log in, open a room, keep files, and leave
 
 **Live studio:** [https://octopus-studio.onrender.com](https://octopus-studio.onrender.com)
 
+**Release:** [v1.0.0](https://github.com/CodeCraftsmanSandeep/Octopus/releases/tag/v1.0.0)
+
 ![Octopus Studio at a glance](docs/summary.png)
 
 ![Octopus Studio home](docs/home.png)
@@ -123,7 +125,7 @@ Octopus/
 
 ## Host it
 
-The live copy is [https://octopus-studio.onrender.com](https://octopus-studio.onrender.com). Render builds from `main` on every push.
+The live copy is [https://octopus-studio.onrender.com](https://octopus-studio.onrender.com). A push to `main` should start a new Render deploy.
 
 Set `PORT` if the host asks for one, then run `npm start`. One process serves the website and the API. `render.yaml` is included for a Node host.
 
