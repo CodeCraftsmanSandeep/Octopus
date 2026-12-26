@@ -10,7 +10,7 @@ A quieter home for the code you keep. Log in, open a room, keep files, and leave
 
 **Live studio:** [https://octopus-studio.onrender.com](https://octopus-studio.onrender.com)
 
-**Release:** [v1.0.0](https://github.com/CodeCraftsmanSandeep/Octopus/releases/tag/v1.0.0)
+**Release:** [v1.0.0](https://github.com/CodeCraftsmanSandeep/octopus-studio/releases/tag/v1.0.0)
 
 Octopus Studio is a small repository studio. The layout is a **desk** and a set of **rooms**. A cartoon developer octopus watches the cursor and reacts when you tap it. Visitors can walk through public rooms. Owners edit files and leave commits.
 
@@ -211,7 +211,7 @@ erDiagram
 ```mermaid
 flowchart LR
   Dev["Local commit"] --> Push["git push origin main"]
-  Push --> GitHub["GitHub CodeCraftsmanSandeep/Octopus"]
+  Push --> GitHub["GitHub CodeCraftsmanSandeep/octopus-studio"]
   GitHub --> Render["Render octopus-studio"]
   Render --> Live["https://octopus-studio.onrender.com"]
 ```
@@ -239,7 +239,7 @@ Then open [http://localhost:4173](http://localhost:4173).
 ## Project layout
 
 ```text
-Octopus/
+octopus-studio/
 ├── public/          Pages, styles, demo drawings, and the interactive octopus
 ├── server/          Login, rooms, files, and commits
 ├── docs/            Architecture notes
