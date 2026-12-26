@@ -36,33 +36,11 @@ const TOUR = [
 ];
 
 function octopus(kind = "hero") {
-  return `
-    <div class="octopus octopus-${kind}">
-      <video
-        class="octopus-video"
-        autoplay
-        muted
-        loop
-        playsinline
-        poster="/media/octopus-poster.png"
-        aria-label="A real octopus swimming"
-      >
-        <source src="/media/octopus-swim.mp4" type="video/mp4" />
-      </video>
-    </div>
-  `;
+  return `<div class="octopus octopus-${kind}" data-octopus data-kind="${kind}"></div>`;
 }
 
-function playOctopusVideos() {
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  document.querySelectorAll(".octopus-video").forEach((video) => {
-    video.muted = true;
-    if (reduce) {
-      video.pause();
-      return;
-    }
-    video.play().catch(() => {});
-  });
+function mountOctopuses() {
+  if (window.StudioOctopus) window.StudioOctopus.mount();
 }
 
 function guideKey() {
@@ -99,8 +77,39 @@ function fmt(stamp) {
   return new Date(stamp).toLocaleString();
 }
 
+function totals(repos) {
+  return repos.reduce(
+    (sum, repo) => ({
+      files: sum.files + (repo.file_count || 0),
+      commits: sum.commits + (repo.commit_count || 0),
+    }),
+    { files: 0, commits: 0 }
+  );
+}
+
+function siteFoot() {
+  return `
+    <footer class="site-foot">
+      <div>
+        <strong>Octopus Studio</strong>
+        <span>A quieter home for the code you keep.</span>
+      </div>
+      <div class="site-foot-links">
+        <a href="/explore" data-link>Public rooms</a>
+        ${
+          state.user
+            ? `<a href="/desk" data-link>My desk</a>`
+            : `<a href="/login" data-link>Log in</a>`
+        }
+        <span>Demo login: demo / octopus</span>
+      </div>
+    </footer>
+  `;
+}
+
 function shell(content, active) {
   const user = state.user;
+  const rooms = (state.publicRepos || []).slice(0, 6);
   return `
     <div class="shell">
       <aside class="rail">
@@ -143,33 +152,78 @@ function shell(content, active) {
               : ""
           }
         </nav>
+        <div class="rail-rooms">
+          <small>Open rooms</small>
+          ${
+            rooms
+              .map(
+                (repo) => `
+                  <a href="/r/${repo.id}" data-link>
+                    <strong>${repo.name}</strong>
+                    <span>${repo.owner}</span>
+                  </a>
+                `
+              )
+              .join("") || `<p class="meta">No public rooms yet.</p>`
+          }
+        </div>
         <div class="rail-foot">
           ${
             user
-              ? `<div>${user.name}</div>
+              ? `<div class="rail-user">
+                   <span class="avatar">${initials(user.name)}</span>
+                   <div>
+                     <strong>${user.name}</strong>
+                     <span>@${user.username}</span>
+                   </div>
+                 </div>
                  <button class="btn secondary" id="show-guide">How to use</button>
                  <button class="btn secondary" id="logout">Log out</button>`
-              : `<a class="btn" href="/login" data-link>Log in</a>`
+              : `<div class="rail-demo">
+                   <strong>Try the demo desk</strong>
+                   <span>demo / octopus</span>
+                 </div>
+                 <a class="btn" href="/login" data-link>Log in</a>
+                 <a class="btn secondary" href="/signup" data-link>Create a desk</a>`
           }
         </div>
       </aside>
-      <main class="main">${content}</main>
+      <main class="main">
+        <div class="main-body">${content}</div>
+        ${siteFoot()}
+      </main>
     </div>
   `;
 }
 
+function initials(name) {
+  return String(name)
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
+}
+
 function roomCard(repo) {
+  const cover = repo.cover
+    ? `<img class="room-cover" src="${repo.cover}" alt="" />`
+    : `<div class="room-cover room-cover-fallback" aria-hidden="true"><span>${escapeHtml(
+        repo.name.slice(0, 2)
+      )}</span></div>`;
   return `
     <a class="room" href="/r/${repo.id}" data-link>
-      ${repo.cover ? `<img class="room-cover" src="${repo.cover}" alt="" />` : ""}
-      <span class="pill ${repo.is_public ? "" : "private"}">${
-        repo.is_public ? "Open room" : "Private room"
-      }</span>
-      <h3>${repo.name}</h3>
-      <p class="meta">${repo.description || "No description yet."}</p>
-      <p class="meta">${repo.owner} · ${repo.file_count} ${
-        repo.file_count === 1 ? "file" : "files"
-      } · ${repo.commit_count} ${repo.commit_count === 1 ? "commit" : "commits"}</p>
+      ${cover}
+      <div class="room-body">
+        <span class="pill ${repo.is_public ? "" : "private"}">${
+          repo.is_public ? "Open room" : "Private room"
+        }</span>
+        <h3>${repo.name}</h3>
+        <p class="meta">${repo.description || "No description yet."}</p>
+        <p class="meta room-meta">${repo.owner} · ${repo.file_count} ${
+          repo.file_count === 1 ? "file" : "files"
+        } · ${repo.commit_count} ${repo.commit_count === 1 ? "commit" : "commits"}</p>
+      </div>
     </a>
   `;
 }
@@ -181,6 +235,7 @@ function peopleStrip(people) {
         .map(
           (person) => `
             <a class="person" href="/u/${person.username}" data-link>
+              <span class="avatar">${initials(person.name)}</span>
               <strong>${person.name}</strong>
               <span>@${person.username}</span>
               <p>${person.bio}</p>
@@ -311,17 +366,17 @@ function filePreview(file, canEdit) {
 }
 
 async function renderHome() {
-  const [{ repos }, { people }] = await Promise.all([
-    api("/api/repos?scope=public"),
-    api("/api/people"),
-  ]);
+  const { people } = await api("/api/people");
+  const repos = state.publicRepos;
+  const count = totals(repos);
+  const featured = repos.filter((repo) => repo.cover).slice(0, 3);
   app.innerHTML = shell(
     `
       <section class="hero">
-        <div>
+        <div class="hero-copy">
           <div class="kicker">Octopus Studio</div>
           <h1>A quieter home for the code you keep.</h1>
-          <p class="lede">Octopus Studio is a small repository studio. People log in, open rooms, keep files, and leave commits. The layout is a desk and a set of rooms.</p>
+          <p class="lede">Log in, open a room, keep files, and leave commits. Visitors can walk through public work without an account.</p>
           <div class="actions">
             ${
               state.user
@@ -330,25 +385,59 @@ async function renderHome() {
             }
             <a class="btn secondary" href="/explore" data-link>Walk through public rooms</a>
           </div>
+          <div class="hero-demo">
+            <strong>Demo login</strong>
+            <span>demo / octopus</span>
+            <p>Also try mira, arjun, lina, or noah. Same password.</p>
+          </div>
         </div>
         <div class="hero-octopus">
           ${octopus("hero")}
-          <div class="panel demo-panel">
-            <h3>Try a demo desk</h3>
-            <p class="meta">Any of these usernames work with password <strong>octopus</strong>:</p>
-            <p class="meta"><strong>demo</strong>, <strong>mira</strong>, <strong>arjun</strong>, <strong>lina</strong>, <strong>noah</strong></p>
-            <p class="meta">Open a public room first, then log in if you want to edit.</p>
-          </div>
+          <p class="octopus-hint">The studio octopus. Tap to play.</p>
         </div>
       </section>
-      <div class="page-head" style="margin-top:28px">
+      <div class="stat-row">
+        <div><strong>${people.length}</strong><span>Public desks</span></div>
+        <div><strong>${repos.length}</strong><span>Open rooms</span></div>
+        <div><strong>${count.files}</strong><span>Files on those rooms</span></div>
+        <div><strong>${count.commits}</strong><span>Commits left</span></div>
+      </div>
+      <div class="feature-grid">
+        <article>
+          <strong>Rooms</strong>
+          <p>Each repository is a room with files, drawings, and a short history.</p>
+        </article>
+        <article>
+          <strong>Desks</strong>
+          <p>Every person keeps a desk. Public rooms can be opened by anyone.</p>
+        </article>
+        <article>
+          <strong>Commits</strong>
+          <p>Save a file, write a short message, and leave the change on the room.</p>
+        </article>
+        <article>
+          <strong>Visitors</strong>
+          <p>Walk through open rooms first. Log in only when you want to edit.</p>
+        </article>
+      </div>
+      <div class="page-head">
+        <div>
+          <div class="kicker">Featured</div>
+          <h2>Rooms with drawings</h2>
+        </div>
+        <a class="btn secondary" href="/explore" data-link>See every room</a>
+      </div>
+      <div class="grid featured-grid">${
+        featured.map(roomCard).join("") || repos.slice(0, 3).map(roomCard).join("")
+      }</div>
+      <div class="page-head">
         <div>
           <div class="kicker">People</div>
           <h2>Desks you can visit</h2>
         </div>
       </div>
       ${peopleStrip(people)}
-      <div class="page-head" style="margin-top:28px">
+      <div class="page-head">
         <div>
           <div class="kicker">Open rooms</div>
           <h2>Public work on this server</h2>
@@ -363,40 +452,117 @@ async function renderHome() {
 }
 
 async function renderExplore() {
-  const [{ repos }, { people }] = await Promise.all([
-    api("/api/repos?scope=public"),
-    api("/api/people"),
-  ]);
+  const { people } = await api("/api/people");
+  const repos = state.publicRepos;
+  const count = totals(repos);
   app.innerHTML = shell(
     `
       <div class="page-head">
         <div>
           <div class="kicker">Explore</div>
           <h1>Public rooms</h1>
+          <p class="lede">Open any room to read the files. You can look without changing the work.</p>
+        </div>
+      </div>
+      <div class="stat-row">
+        <div><strong>${repos.length}</strong><span>Open rooms</span></div>
+        <div><strong>${people.length}</strong><span>Desks</span></div>
+        <div><strong>${count.files}</strong><span>Files you can read</span></div>
+        <div><strong>${count.commits}</strong><span>Commits on record</span></div>
+      </div>
+      <div class="chips" id="owner-chips">
+        <button class="chip active" type="button" data-owner="">All desks</button>
+        ${people
+          .map(
+            (person) =>
+              `<button class="chip" type="button" data-owner="${person.username}">${person.name}</button>`
+          )
+          .join("")}
+      </div>
+      <div class="grid" id="explore-grid">${
+        repos.map(roomCard).join("") || `<p class="empty">No public rooms yet.</p>`
+      }</div>
+      <div class="page-head">
+        <div>
+          <div class="kicker">People</div>
+          <h2>Desks behind the rooms</h2>
         </div>
       </div>
       ${peopleStrip(people)}
-      <div class="grid">${repos.map(roomCard).join("")}</div>
     `,
     "explore"
   );
+  const grid = document.getElementById("explore-grid");
+  document.getElementById("owner-chips")?.addEventListener("click", (event) => {
+    const chip = event.target.closest("[data-owner]");
+    if (!chip) return;
+    document.querySelectorAll("#owner-chips .chip").forEach((node) => {
+      node.classList.toggle("active", node === chip);
+    });
+    const owner = chip.dataset.owner;
+    const shown = owner ? repos.filter((repo) => repo.owner === owner) : repos;
+    grid.innerHTML =
+      shown.map(roomCard).join("") || `<p class="empty">No public rooms on this desk.</p>`;
+  });
 }
 
 async function renderDesk() {
   if (!state.user) return go("/login");
   const { repos } = await api("/api/repos?scope=mine");
+  const count = totals(repos);
+  const openRooms = repos.filter((repo) => repo.is_public).length;
   app.innerHTML = shell(
     `
       <div class="page-head">
         <div>
           <div class="kicker">My desk</div>
           <h1>Your rooms</h1>
+          <p class="lede">Open a room to edit files and leave commits. Private rooms stay here until you open them.</p>
         </div>
         <a class="btn coral" href="/new" data-link>Open a room</a>
       </div>
+      <div class="stat-row">
+        <div><strong>${repos.length}</strong><span>Rooms on this desk</span></div>
+        <div><strong>${openRooms}</strong><span>Open to visitors</span></div>
+        <div><strong>${count.files}</strong><span>Files</span></div>
+        <div><strong>${count.commits}</strong><span>Commits</span></div>
+      </div>
       <div class="grid">${
-        repos.map(roomCard).join("") || `<p class="empty">Your desk is empty. Open the first room.</p>`
+        repos.map(roomCard).join("") ||
+        `<div class="empty-card panel">
+           <h3>Your desk is empty</h3>
+           <p class="meta">Open the first room to keep files and leave commits.</p>
+           <a class="btn coral" href="/new" data-link>Open a room</a>
+         </div>`
       }</div>
+      <div class="page-head">
+        <div>
+          <div class="kicker">Next</div>
+          <h2>Keep the desk moving</h2>
+        </div>
+      </div>
+      <div class="feature-grid desk-next">
+        <article>
+          <strong>Open a room</strong>
+          <p>Create a repository, add files, and leave the first commit.</p>
+          <a class="btn coral" href="/new" data-link>Open a room</a>
+        </article>
+        <article>
+          <strong>Walk public rooms</strong>
+          <p>Read other desks without changing their work.</p>
+          <a class="btn secondary" href="/explore" data-link>Explore</a>
+        </article>
+        <article>
+          <strong>Your public desk</strong>
+          <p>Visitors see the rooms you leave open.</p>
+          <a class="btn secondary" href="/u/${state.user.username}" data-link>Open profile</a>
+        </article>
+        <article>
+          <strong>Demo login</strong>
+          <p>Share demo / octopus if someone wants to try the studio.</p>
+          <a class="btn secondary" href="/" data-link>Back to harbor</a>
+        </article>
+      </div>
     `,
     "desk"
   );
@@ -408,17 +574,35 @@ function renderAuth(mode) {
     <div class="auth-wrap">
       <section class="auth-card">
         <div class="auth-side">
+          <a class="auth-back" href="/" data-link>Back to harbor</a>
           ${octopus("auth")}
           <div class="kicker">Octopus Studio</div>
           <h1>${signup ? "Make a desk." : "Come back to your desk."}</h1>
           <p>Log in to open rooms, keep files, and leave commits. Visitors can still walk through public rooms without an account.</p>
+          <ul class="auth-points">
+            <li>Public rooms stay open to visitors</li>
+            <li>Private rooms stay on your desk</li>
+            <li>Demo login: demo / octopus</li>
+            <li>Also try mira, arjun, lina, or noah</li>
+          </ul>
+          <div class="auth-side-foot">
+            <a href="/explore" data-link>Walk through public rooms</a>
+          </div>
         </div>
         <form class="auth-form" id="auth-form">
+          <div class="kicker">${signup ? "New desk" : "Welcome back"}</div>
           <h2>${signup ? "Create an account" : "Log in"}</h2>
+          <p class="meta">${
+            signup
+              ? "A desk holds the rooms you open. You can keep some rooms private."
+              : "Use a demo desk or the account you created."
+          }</p>
           ${signup ? `<label>Name<input name="name" required /></label>` : ""}
-          <label>Username<input name="username" required /></label>
+          <label>Username<input name="username" required autocomplete="username" /></label>
           ${signup ? `<label>Email<input name="email" type="email" required /></label>` : ""}
-          <label>Password<input name="password" type="password" required /></label>
+          <label>Password<input name="password" type="password" required autocomplete="${
+            signup ? "new-password" : "current-password"
+          }" /></label>
           <div class="error" id="auth-error"></div>
           <button class="btn coral" type="submit">${signup ? "Create account" : "Log in"}</button>
           <div class="hint">Demo login: <strong>demo</strong> / <strong>octopus</strong></div>
@@ -427,6 +611,11 @@ function renderAuth(mode) {
               ? `Already have a desk? <a href="/login" data-link>Log in</a>`
               : `New here? <a href="/signup" data-link>Create an account</a>`
           }</p>
+          <div class="auth-desks">
+            <strong>Demo desks</strong>
+            <span>demo · mira · arjun · lina · noah</span>
+            <p>Password for every demo desk is octopus. Open a public room first if you only want to look around.</p>
+          </div>
         </form>
       </section>
     </div>
@@ -459,28 +648,78 @@ function renderNew() {
           <h1>Open a repository</h1>
         </div>
       </div>
-      <form class="panel stack" id="repo-form" style="max-width:560px">
-        <label>Name<input name="name" placeholder="harbor-notes" required /></label>
-        <label>
-          Description
-          <textarea
-            name="description"
-            style="min-height:110px"
-            placeholder="What lives in this room?"
-          ></textarea>
-        </label>
-        <label>
-          <span>
-            <input type="checkbox" name="is_public" checked />
+      <div class="new-layout">
+        <form class="panel stack" id="repo-form">
+          <label>Name<input name="name" id="repo-name" placeholder="harbor-notes" required /></label>
+          <label>
+            Description
+            <textarea
+              name="description"
+              id="repo-description"
+              style="min-height:110px"
+              placeholder="What lives in this room?"
+            ></textarea>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" name="is_public" id="repo-public" checked />
             Open room, visible to visitors
-          </span>
-        </label>
-        <div class="error" id="repo-error"></div>
-        <button class="btn coral" type="submit">Create room</button>
-      </form>
+          </label>
+          <div class="error" id="repo-error"></div>
+          <button class="btn coral" type="submit">Create room</button>
+        </form>
+        <aside class="panel new-help">
+          <div class="kicker">Preview</div>
+          <div class="room preview-room">
+            <div class="room-cover room-cover-fallback" aria-hidden="true"><span id="preview-letters">HR</span></div>
+            <div class="room-body">
+              <span class="pill" id="preview-pill">Open room</span>
+              <h3 id="preview-name">harbor-notes</h3>
+              <p class="meta" id="preview-description">What lives in this room?</p>
+              <p class="meta room-meta">${state.user.username} · 1 file · 1 commit</p>
+            </div>
+          </div>
+          <h3>What lives here</h3>
+          <p class="meta">A room is one repository. After you create it, add files, save edits, and leave commits.</p>
+          <p class="meta">Open rooms appear on Explore. Private rooms stay on your desk until you open them.</p>
+        </aside>
+      </div>
+      <div class="feature-grid">
+        <article>
+          <strong>Name</strong>
+          <p>Use a short name such as harbor-notes. Letters, numbers, dots, and hyphens work.</p>
+        </article>
+        <article>
+          <strong>First file</strong>
+          <p>Every new room starts with a README.md you can edit right away.</p>
+        </article>
+        <article>
+          <strong>Open or private</strong>
+          <p>Open rooms appear on Explore. Private rooms stay on this desk.</p>
+        </article>
+        <article>
+          <strong>Commits</strong>
+          <p>Save edits, write a short message, and leave the change on the room.</p>
+        </article>
+      </div>
     `,
     "new"
   );
+  const previewName = document.getElementById("preview-name");
+  const previewDescription = document.getElementById("preview-description");
+  const previewLetters = document.getElementById("preview-letters");
+  const previewPill = document.getElementById("preview-pill");
+  const syncPreview = () => {
+    const name = document.getElementById("repo-name").value.trim() || "harbor-notes";
+    const description =
+      document.getElementById("repo-description").value.trim() || "What lives in this room?";
+    const isPublic = document.getElementById("repo-public").checked;
+    previewName.textContent = name;
+    previewDescription.textContent = description;
+    previewLetters.textContent = name.slice(0, 2);
+    previewPill.textContent = isPublic ? "Open room" : "Private room";
+    previewPill.classList.toggle("private", !isPublic);
+  };
+  document.getElementById("repo-form").addEventListener("input", syncPreview);
   document.getElementById("repo-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = event.target;
@@ -510,7 +749,7 @@ async function renderRepo(id, fileId) {
   }
   app.innerHTML = shell(
     `
-      <div class="page-head">
+      <div class="page-head room-head">
         <div>
           <div class="kicker">
             <a href="/u/${data.repo.owner}" data-link>${data.repo.owner}</a>
@@ -518,9 +757,24 @@ async function renderRepo(id, fileId) {
           </div>
           <h1>${data.repo.name}</h1>
           <p class="lede">${data.repo.description || "No description yet."}</p>
+          <div class="room-facts">
+            <span>${data.files.length} ${data.files.length === 1 ? "file" : "files"}</span>
+            <span>${data.commits.length} ${data.commits.length === 1 ? "commit" : "commits"}</span>
+            <span>${data.repo.owner_name || data.repo.owner}</span>
+          </div>
+        </div>
+        <div class="actions">
+          <a class="btn secondary" href="/u/${data.repo.owner}" data-link>Open desk</a>
+          <a class="btn secondary" href="/explore" data-link>All rooms</a>
         </div>
       </div>
-      ${data.repo.cover ? `<img class="repo-cover" src="${data.repo.cover}" alt="" />` : ""}
+      ${
+        data.repo.cover
+          ? `<img class="repo-cover" src="${data.repo.cover}" alt="" />`
+          : `<div class="repo-cover room-cover-fallback" aria-hidden="true"><span>${escapeHtml(
+              data.repo.name.slice(0, 2)
+            )}</span></div>`
+      }
       <div class="split">
         <aside class="panel">
           <h3>Files</h3>
@@ -626,19 +880,45 @@ async function renderRepo(id, fileId) {
 }
 
 async function renderProfile(username) {
-  const data = await api(`/api/users/${username}`);
+  const [data, { people }] = await Promise.all([
+    api(`/api/users/${username}`),
+    api("/api/people"),
+  ]);
+  const count = totals(data.repos);
+  const others = people.filter((person) => person.username !== username);
   app.innerHTML = shell(
     `
-      <div class="page-head">
+      <section class="profile-hero panel">
+        <span class="avatar avatar-lg">${initials(data.user.name)}</span>
         <div>
           <div class="kicker">Profile</div>
           <h1>${data.user.name}</h1>
           <p class="lede">@${data.user.username}${data.user.bio ? " · " + data.user.bio : ""}</p>
         </div>
+      </section>
+      <div class="stat-row">
+        <div><strong>${data.repos.length}</strong><span>Visible rooms</span></div>
+        <div><strong>${count.files}</strong><span>Files</span></div>
+        <div><strong>${count.commits}</strong><span>Commits</span></div>
+        <div><strong>@${data.user.username}</strong><span>Desk</span></div>
+      </div>
+      <div class="page-head">
+        <div>
+          <div class="kicker">Rooms</div>
+          <h2>Work on this desk</h2>
+        </div>
       </div>
       <div class="grid">${
         data.repos.map(roomCard).join("") || `<p class="empty">No visible rooms.</p>`
       }</div>
+      <div class="page-head">
+        <div>
+          <div class="kicker">Nearby</div>
+          <h2>Other desks</h2>
+        </div>
+        <a class="btn secondary" href="/explore" data-link>Explore rooms</a>
+      </div>
+      ${peopleStrip(others)}
     `,
     "profile"
   );
@@ -686,12 +966,18 @@ function finishGuide() {
   if (state.user) localStorage.setItem(guideKey(), "done");
   state.tourStep = null;
   renderTour();
-  playOctopusVideos();
+  mountOctopuses();
 }
 
 async function render() {
   const me = await api("/api/me");
   state.user = me.user;
+  const publicRooms = await api("/api/repos?scope=public");
+  state.publicRepos = publicRooms.repos.slice().sort((a, b) => {
+    const cover = Number(Boolean(b.cover)) - Number(Boolean(a.cover));
+    if (cover) return cover;
+    return a.name.localeCompare(b.name);
+  });
   if (state.user) {
     const mine = await api("/api/repos?scope=mine");
     state.tourRoom = mine.repos[0] ? mine.repos[0].id : null;
@@ -731,7 +1017,7 @@ async function render() {
     );
   }
   renderTour();
-  playOctopusVideos();
+  mountOctopuses();
 }
 
 document.addEventListener("click", (event) => {
