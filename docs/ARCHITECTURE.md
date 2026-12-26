@@ -6,13 +6,40 @@ This note records the design of the current studio: what each part does, why tho
 
 Octopus Studio is a small repository studio. A person logs in, opens rooms, keeps files, and leaves commits. The layout is a desk and a set of rooms, not a GitHub-style file dump.
 
+The browser UI is a single-page studio: Harbor, Explore, a personal desk, room pages, and login. A cartoon developer octopus in `public/octopus.js` watches the cursor and reacts when tapped.
+
 ## High-level architecture
 
-![Octopus Studio architecture](architecture.png)
+```mermaid
+flowchart TB
+  subgraph Browser["Browser"]
+    UI["public/index.html"]
+    App["app.js studio pages"]
+    Octo["octopus.js cartoon octopus"]
+    UI --> App
+    UI --> Octo
+  end
+
+  subgraph Server["One Node process"]
+    Static["Express static files"]
+    API["JSON API /api"]
+    Auth["Cookie session octopus_session"]
+    Static --> API
+    API --> Auth
+  end
+
+  DB[("SQLite data/octopus.db")]
+
+  App -->|"HTTP"| Static
+  App -->|"fetch /api"| API
+  Auth -->|"SQL"| DB
+```
 
 | Part | Role |
 | --- | --- |
 | `public/` | Browser UI: pages, styles, demo drawings, interactive octopus |
+| `public/app.js` | Studio pages, tour, and API calls |
+| `public/octopus.js` | Cartoon octopus that follows the cursor |
 | `server/index.js` | HTTP routes for login, rooms, files, and commits |
 | `server/db.js` | SQLite setup, password hashing, demo seed |
 | `server/demo-catalog.js` | Demo people and rooms |
@@ -49,7 +76,18 @@ A room is public or private.
 
 A missing room and a private room the visitor cannot see both return "not found". That avoids confirming that a private room exists.
 
-![Who can do what](access.png)
+```mermaid
+flowchart LR
+  Visitor["Visitor"] --> PublicRead["Read public rooms"]
+  Visitor --> Login["Log in or sign up"]
+  Login --> Desk["Open a personal desk"]
+  Desk --> Create["Create a room"]
+  Create --> Owner{"Owns this room?"}
+  Owner -->|Yes| Edit["Edit files and commit"]
+  Owner -->|Yes| Private["Open a private room"]
+  Owner -->|No| ReadOnly["Read if the room is public"]
+  Visitor --> Hidden["Private room stays not found"]
+```
 
 ### Files live in the database
 
@@ -67,7 +105,26 @@ After login, the studio can show a short tour. Skip stores `octopus_guide_<usern
 
 ## Request flow
 
-![Request flow](request-flow.png)
+```mermaid
+sequenceDiagram
+  actor Person
+  participant Browser
+  participant Express
+  participant SQLite
+
+  Person->>Browser: Open / or /r/2
+  Browser->>Express: GET page
+  Express-->>Browser: public/index.html
+  Browser->>Express: GET /api/me
+  Express->>SQLite: Read octopus_session
+  SQLite-->>Express: User or none
+  Express-->>Browser: Current user
+  Browser->>Express: GET /api/repos/:id
+  Express->>SQLite: Check room visibility
+  SQLite-->>Express: Room, files, commits
+  Express-->>Browser: JSON
+  Browser-->>Person: Room page
+```
 
 1. The browser asks for a page such as `/` or `/r/2`.
 2. Express returns `public/index.html`. Other unknown paths also fall back to that file so the studio UI can route them.
@@ -75,9 +132,66 @@ After login, the studio can show a short tour. Skip stores `octopus_guide_<usern
 4. The server reads the session cookie, checks room visibility, and returns JSON.
 5. Saving a file or leaving a commit requires a logged-in owner.
 
+```mermaid
+sequenceDiagram
+  actor Owner
+  participant Browser
+  participant Express
+  participant SQLite
+
+  Owner->>Browser: Log in
+  Browser->>Express: POST /api/login
+  Express->>SQLite: Check scrypt hash
+  Express->>SQLite: Store session token
+  Express-->>Browser: Set HttpOnly cookie
+  Owner->>Browser: Save a file
+  Browser->>Express: PUT /api/repos/:id/files/:fileId
+  Express->>SQLite: Confirm owner and write text
+  Express-->>Browser: Saved file
+```
+
 ## Data model
 
-![Octopus Studio schema](schema.png)
+```mermaid
+erDiagram
+  users ||--o{ sessions : "logs in with"
+  users ||--o{ repos : owns
+  users ||--o{ commits : writes
+  repos ||--o{ files : holds
+  repos ||--o{ commits : records
+
+  users {
+    int id PK
+    string username
+    string password_hash
+  }
+
+  sessions {
+    string token PK
+    int user_id FK
+  }
+
+  repos {
+    int id PK
+    int owner_id FK
+    string name
+    int is_public
+  }
+
+  files {
+    int id PK
+    int repo_id FK
+    string path
+    string content
+  }
+
+  commits {
+    int id PK
+    int repo_id FK
+    int author_id FK
+    string message
+  }
+```
 
 | Table | What it stores |
 | --- | --- |
@@ -109,9 +223,20 @@ See [schema.sql](../schema.sql) for the table definitions.
 | `POST` | `/api/repos/:id/commits` | Owner | Leave a commit |
 | `GET` | `/api/users/:username` | Anyone | Profile and visible rooms |
 
+## Hosting flow
+
+```mermaid
+flowchart LR
+  Dev["Local commit"] --> Push["git push origin main"]
+  Push --> GitHub["GitHub repository"]
+  GitHub --> Render["Render web service"]
+  Render --> Live["Live studio URL"]
+```
+
 ## Limits
 
 - One owner per room. There are no collaborators or forks.
 - Files are text. Large binary assets are not stored.
 - The demo password is public on purpose, so people can try the studio.
 - `data/` is local runtime state and is not committed.
+- The free Render disk is temporary. A restart recreates the demo desks.
