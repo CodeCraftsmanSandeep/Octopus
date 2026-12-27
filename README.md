@@ -1,6 +1,6 @@
 # Octopus Studio
 
-A live full-stack repository studio. Log in, open a room, keep files, and leave commits.
+GitHub is code first. Octopus Studio is design and AI first. A room starts from a product brief, a system design, and agentic workflows. Code is generated or attached after that design.
 
 ![Node 22+](https://img.shields.io/badge/Node-22%2B-1f6a64?style=flat-square)
 ![Express](https://img.shields.io/badge/Express-one%20process-d85a3a?style=flat-square)
@@ -12,15 +12,22 @@ A live full-stack repository studio. Log in, open a room, keep files, and leave 
 
 **Release:** [v1.0.0](https://github.com/CodeCraftsmanSandeep/octopus-studio/releases/tag/v1.0.0)
 
-Octopus Studio is a deployed full-stack app: Node.js, Express, SQLite, cookie sessions, and public or private rooms. The layout is a **desk** and a set of **rooms**. A cartoon developer octopus watches the cursor and reacts when you tap it. Visitors can walk through public rooms. Owners edit files and leave commits.
+| | GitHub | Octopus Studio |
+| --- | --- | --- |
+| Starts from | Repository and source files | Product brief, rooms, agent files, and workflows |
+| First artifact | Code | `design/brief.md` and `design/system.md` |
+| Next step | More code | Design, build, and review workflows |
+| Code | First | Second |
+
+After login, the top of the studio repeats that difference. A person still reviews files, edits them, and leaves commits. The design comes first. The code follows. This is not a fully no-code product.
 
 | Seeded demo | Count |
 | --- | --- |
 | Desks | 5 |
 | Rooms | 7 (6 public, 1 private) |
-| Files | 35 |
-| Commits | 19 |
-| JSON API routes | 14 |
+| Files | 63 |
+| Commits | 26 |
+| JSON API routes | 17 |
 
 ## Try it in 30 seconds
 
@@ -38,19 +45,30 @@ Open [http://localhost:4173](http://localhost:4173).
 | Try this | How |
 | --- | --- |
 | Look around | Open **Explore** and walk into `paper-lantern` or `tide-notes` |
-| Log in | Username `demo`, password `octopus` |
+| Read the design | In a room, open `design/brief.md`, then `design/system.md` |
+| Log in | Username `demo`, password `octopus`. The top of the desk explains GitHub vs Octopus |
+| Run a workflow | Log in, open `tide-notes`, then run Design, Build, or Review |
 | See a private room | After login, open `private-drafts` on the demo desk |
-| Learn the studio | Follow the short tour, or skip it and reopen it with **How to use** |
 
 The first start creates `data/octopus.db` and loads the demo desks.
 
 ## What you can do
 
 - Create an account or log in
+- See the GitHub vs Octopus difference at the top of the login page and every signed-in page
 - Walk through public rooms without an account
-- Open a repository, add files, edit them, and leave a commit
+- Open a product room that already has a brief, system design, and agent workflows
+- Run the Design, Build, and Review workflows
+- Edit files, preview Markdown diagrams, and leave a commit
 - Keep a private room that only the owner can see
-- Preview Markdown, SVG, and HTML in the browser
+
+| Workflow | What it does |
+| --- | --- |
+| Design | Reads the brief and writes the system design and agent notes |
+| Build | Reads the system design and writes starter files |
+| Review | Checks the room and writes `agents/review.md` |
+
+The studio agents run inside this room. They do not call an outside model.
 
 ## Demo desks
 
@@ -68,7 +86,56 @@ All of these usernames use the password `octopus`.
 
 ## System design
 
-One Node process serves the website and the JSON API. SQLite keeps the data in one file. The browser never talks to the database.
+A room is a product, not a file dump. The owner writes the brief. Studio agents run design, build, and review workflows. Starter files and commits come after the design is on the desk.
+
+### Product flow
+
+```mermaid
+flowchart LR
+  Brief["Product brief"] --> Design["Design workflow"]
+  Design --> System["System design"]
+  System --> Build["Build workflow"]
+  Build --> Files["Starter files"]
+  Files --> Review["Review workflow"]
+  Review --> Commit["Owner commit"]
+```
+
+### Design-first room
+
+```mermaid
+flowchart TB
+  Person["Visitor or owner"] --> Room["Octopus Studio room"]
+  Room --> BriefFile["design/brief.md"]
+  Room --> SystemFile["design/system.md"]
+  Room --> WorkflowFile["agents/workflows.md"]
+  Owner["Owner"] --> Run["Run Design, Build, or Review"]
+  Run --> Agent["server/design-agent.js"]
+  Agent --> BriefFile
+  Agent --> SystemFile
+  Agent --> WorkflowFile
+  Agent --> Starter["src starter files"]
+  Agent --> ReviewFile["agents/review.md"]
+```
+
+### Agent workflows
+
+```mermaid
+sequenceDiagram
+  actor Owner
+  participant Browser
+  participant Express
+  participant Agent
+  participant SQLite
+
+  Owner->>Browser: Run Design, Build, or Review
+  Browser->>Express: POST /api/repos/:id/workflows/:workflowId
+  Express->>SQLite: Confirm owner and read files
+  Express->>Agent: Run the chosen workflow
+  Agent-->>Express: Design, starter, or review files
+  Express->>SQLite: Write changed files
+  Express->>SQLite: Store a workflow commit
+  Express-->>Browser: Open the file that workflow wrote
+```
 
 ### Studio map
 
@@ -86,8 +153,10 @@ flowchart TB
     Static["Express static files"]
     API["JSON API /api"]
     Auth["Cookie session octopus_session"]
+    Agent["Studio agents"]
     Static --> API
     API --> Auth
+    API --> Agent
   end
 
   DB[("SQLite data/octopus.db")]
@@ -95,6 +164,7 @@ flowchart TB
   App -->|"HTTP"| Static
   App -->|"fetch /api"| API
   Auth -->|"SQL"| DB
+  Agent -->|"SQL"| DB
 ```
 
 ### Page load
@@ -113,47 +183,22 @@ sequenceDiagram
   Express->>SQLite: Read octopus_session
   SQLite-->>Express: User or none
   Express-->>Browser: Current user
-  Browser->>Express: GET /api/repos?scope=public
-  Express->>SQLite: Public rooms
-  SQLite-->>Express: Room rows
-  Express-->>Browser: JSON
-  Browser-->>Person: Harbor, rail, and rooms
-```
-
-### Login, then save a file
-
-```mermaid
-sequenceDiagram
-  actor Owner
-  participant Browser
-  participant Express
-  participant SQLite
-
-  Owner->>Browser: Log in as demo / octopus
-  Browser->>Express: POST /api/login
-  Express->>SQLite: Check scrypt hash
-  Express->>SQLite: Store session token
-  Express-->>Browser: Set HttpOnly cookie
-  Owner->>Browser: Edit a file and save
-  Browser->>Express: PUT /api/repos/:id/files/:fileId
-  Express->>SQLite: Confirm owner
-  Express->>SQLite: Write file text
-  Express-->>Browser: Saved file
-  Owner->>Browser: Leave a commit
-  Browser->>Express: POST /api/repos/:id/commits
-  Express->>SQLite: Store commit message
-  Express-->>Browser: Room history
+  Browser->>Express: GET /api/repos/:id
+  Express->>SQLite: Room, design files, commits
+  SQLite-->>Express: JSON
+  Express-->>Browser: Room page opens on the brief
 ```
 
 ### Who can do what
 
 ```mermaid
 flowchart LR
-  Visitor["Visitor"] --> PublicRead["Read public rooms"]
+  Visitor["Visitor"] --> PublicRead["Read public briefs and designs"]
   Visitor --> Login["Log in or sign up"]
   Login --> Desk["Open a personal desk"]
-  Desk --> Create["Create a room"]
+  Desk --> Create["Open a product room"]
   Create --> Owner{"Owns this room?"}
+  Owner -->|Yes| Pipeline["Run agent workflows"]
   Owner -->|Yes| Edit["Edit files and commit"]
   Owner -->|Yes| Private["Open a private room"]
   Owner -->|No| ReadOnly["Read if the room is public"]
@@ -218,14 +263,15 @@ flowchart LR
 
 | Decision | Why it is here |
 | --- | --- |
+| Design files first | A new room opens on the brief, not on source code |
+| Studio agents | Design, Build, and Review are real and inspectable. They do not pretend to be a hosted model |
 | One process | `npm start` is enough to run the studio locally or on a host |
 | SQLite | Anyone can clone the repo without Postgres or a connection string |
 | Cookie sessions | The login token stays in an `HttpOnly` cookie named `octopus_session` |
-| Public and private rooms | Visitors can read public rooms. Only the owner can edit or commit |
-| Files in the database | Each file is a path plus text. Drawings and notes stay easy to preview |
-| Demo catalog | Five desks load on start so a visitor has rooms to open |
+| Public and private rooms | Visitors can read public rooms. Only the owner can run workflows or edit |
+| Files in the database | Briefs, diagrams, and starter files stay easy to preview |
 
-The full design notes, access rules, and API list are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The same table layout is in [schema.sql](schema.sql).
+The product notes are in [docs/PRODUCT.md](docs/PRODUCT.md). The runtime design is in [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The table layout is in [schema.sql](schema.sql).
 
 ## Run locally
 
@@ -241,8 +287,8 @@ Then open [http://localhost:4173](http://localhost:4173).
 ```text
 octopus-studio/
 ├── public/          Pages, styles, demo drawings, and the interactive octopus
-├── server/          Login, rooms, files, and commits
-├── docs/            Architecture notes
+├── server/          Login, rooms, studio agents, files, and commits
+├── docs/            Product notes and system design
 ├── schema.sql       Table layout used by the app
 ├── data/            Local database, created on first start
 ├── package.json
