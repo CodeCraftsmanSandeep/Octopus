@@ -5,7 +5,7 @@ const state = { user: null, tourStep: null, tourRoom: null };
 const TOUR = [
   {
     title: "Welcome to your desk",
-    body: "GitHub starts from code. This desk starts from product design and AI workflows. Open a room to see the brief, the system design, and the files that follow.",
+    body: "This desk starts from product design and AI workflows. Open a room to see the brief, the system design, and the files that follow.",
     path: "/desk",
     highlight: "desk",
   },
@@ -89,25 +89,11 @@ function totals(repos) {
 
 function githubDiffBanner() {
   return `
-    <section class="diff-banner" aria-label="How Octopus Studio differs from GitHub">
-      <div class="diff-banner-copy">
-        <div class="kicker">Why this is not GitHub</div>
-        <h2>GitHub is code first. Octopus is design and AI first.</h2>
-        <p>GitHub starts from a repository and source files. Octopus starts from a product brief, a system design, and agent workflows. Code is attached after that design.</p>
-      </div>
-      <div class="diff-banner-grid">
-        <article>
-          <strong>GitHub</strong>
-          <span>Code first</span>
-          <p>Open a repository, then write or upload source files.</p>
-        </article>
-        <article class="octopus-card">
-          <strong>Octopus Studio</strong>
-          <span>Design and AI first</span>
-          <p>Open a room, write the brief, run Design, Build, and Review, then attach code.</p>
-        </article>
-      </div>
-    </section>
+    <p class="diff-note">
+      <strong>Octopus Studio</strong>
+      <span>Design and AI first. A room starts from a brief, a system design, and agent workflows.</span>
+      <small>Different from GitHub, which starts from code.</small>
+    </p>
   `;
 }
 
@@ -116,7 +102,7 @@ function siteFoot() {
     <footer class="site-foot">
       <div>
         <strong>Octopus Studio</strong>
-        <span>GitHub is code first. Octopus is design and AI first.</span>
+        <span>Design and AI first. Code comes after.</span>
       </div>
       <div class="site-foot-links">
         <a href="/explore" data-link>Public rooms</a>
@@ -213,7 +199,7 @@ function shell(content, active) {
         </div>
       </aside>
       <main class="main">
-        ${user ? githubDiffBanner() : ""}
+        ${githubDiffBanner()}
         <div class="main-body">${content}</div>
         ${siteFoot()}
       </main>
@@ -466,7 +452,7 @@ async function renderHome() {
       <section class="hero">
         <div class="hero-copy">
           <div class="kicker">Octopus Studio</div>
-          <h1>GitHub is code first. Octopus is design and AI first.</h1>
+          <h1>Design and AI first.</h1>
           <p class="lede">Open a room from a product brief, a system design, and agentic workflows. Code is attached after the design. Visitors can walk through public work without an account.</p>
           <div class="actions">
             ${
@@ -492,18 +478,6 @@ async function renderHome() {
         <div><strong>${repos.length}</strong><span>Open rooms</span></div>
         <div><strong>${count.files}</strong><span>Files on those rooms</span></div>
         <div><strong>${count.commits}</strong><span>Commits left</span></div>
-      </div>
-      <div class="compare-grid">
-        <article class="compare-card">
-          <div class="kicker">GitHub</div>
-          <h2>Code first</h2>
-          <p>A repository starts from source files. Design, if it exists, usually comes later.</p>
-        </article>
-        <article class="compare-card octopus-card">
-          <div class="kicker">Octopus Studio</div>
-          <h2>Design and AI first</h2>
-          <p>A room starts from a brief, a system design, and agent workflows. Code is generated or attached after that.</p>
-        </article>
       </div>
       <div class="page-head">
         <div>
@@ -691,7 +665,7 @@ function renderAuth(mode) {
           <h1>${signup ? "Make a desk." : "Come back to your desk."}</h1>
           <p>Log in to open design-first rooms, run the agent workflows, and leave commits. Visitors can still walk through public rooms without an account.</p>
           <ul class="auth-points">
-            <li>GitHub starts from code. Octopus starts from design and AI</li>
+            <li>Design and AI first. Code comes after</li>
             <li>Public rooms stay open to visitors</li>
             <li>Private rooms stay on your desk</li>
             <li>Demo login: demo / octopus</li>
