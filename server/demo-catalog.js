@@ -1,6 +1,7 @@
 // Demo people and rooms loaded on first start.
 const fs = require("fs");
 const path = require("path");
+const { systemDesign, pipelineDoc, workflowsDoc } = require("./design-agent");
 
 function svg(name) {
   return fs.readFileSync(path.join(__dirname, "..", "public", "demo", name), "utf8");
@@ -43,8 +44,34 @@ const people = [
   },
 ];
 
+function withDesign(repo, briefBody) {
+  const brief = `# ${repo.name}
+
+${briefBody.trim()}
+`;
+  const files = {
+    "design/brief.md": brief,
+    "design/system.md": systemDesign(repo, brief),
+    "agents/pipeline.md": pipelineDoc(repo),
+    "agents/workflows.md": workflowsDoc(repo),
+    ...repo.files,
+  };
+  files["README.md"] = `${repo.files["README.md"].trim()}
+
+## Design first
+
+Start with \`design/brief.md\`, then \`design/system.md\`. The agent workflows are in \`agents/workflows.md\`.
+`;
+  return {
+    ...repo,
+    files,
+    commits: [["Write the product brief and system design", repo.commits[0][1] + 1], ...repo.commits],
+  };
+}
+
 function repos() {
   return [
+    withDesign(
     {
       owner: "mira",
       name: "paper-lantern",
@@ -113,6 +140,18 @@ The lantern study is finished. Next I want a quieter type scale and a warmer pap
         ["Write the week 03 note", 4],
       ],
     },
+    `Paper Lantern is a one-room studio journal.
+
+## Who it is for
+
+A reader who wants tonight's note, the lantern drawing, and the weekly writing without hunting through source files first.
+
+## What success looks like
+
+The public page, the week 03 note, and the lantern drawing follow one quiet journal design.
+`
+    ),
+    withDesign(
     {
       owner: "mira",
       name: "ink-garden",
@@ -152,6 +191,18 @@ The page should feel dry. Use less wash near the labels.
         ["File the soil notes", 2],
       ],
     },
+    `Ink Garden is a paper sketchbook for plants that only exist as drawings.
+
+## Who it is for
+
+A visitor who wants plant labels, sketches, and soil notes in one garden room.
+
+## What success looks like
+
+Each plant has a label, a drawing, and a short growing note that match the same dry-paper design.
+`
+    ),
+    withDesign(
     {
       owner: "arjun",
       name: "monsoon-map",
@@ -194,6 +245,18 @@ Thursday was the heavy day. The north jetty stayed closed until evening.
         ["Record week 28", 3],
       ],
     },
+    `Monsoon Map is a field notebook for one coast during the wet weeks.
+
+## Who it is for
+
+A person who needs rain, tide, and wind readings next to the working map.
+
+## What success looks like
+
+The coast map, the rainfall table, and the week 28 note describe the same coastline.
+`
+    ),
+    withDesign(
     {
       owner: "lina",
       name: "kiln-notes",
@@ -241,6 +304,18 @@ Loaded 14 pieces. Two bowls kept for the shop shelf.
         ["Record the June firing", 5],
       ],
     },
+    `Kiln Notes is a ceramics catalog for a small studio shop.
+
+## Who it is for
+
+A visitor who wants each bowl's drawing, glaze, and shelf before opening the firing log.
+
+## What success looks like
+
+Every piece card, glaze note, and firing day follows one catalog design.
+`
+    ),
+    withDesign(
     {
       owner: "noah",
       name: "night-ferry",
@@ -288,6 +363,18 @@ A quiet harbor game. The ferry moves between two docks after dusk.
         ["Add the east dock level", 1],
       ],
     },
+    `Night Ferry is a quiet harbor game. The ferry moves between two docks after dusk.
+
+## Who it is for
+
+A player who wants a small night scene, a ferry, and one dock level.
+
+## What success looks like
+
+Movement, lights, drawings, and the east dock level follow one harbor-game design.
+`
+    ),
+    withDesign(
     {
       owner: "demo",
       name: "tide-notes",
@@ -329,6 +416,18 @@ The Thursday tide was higher than the mark on the post. Battery is still fine.
         ["Log the week 12 readings", 1],
       ],
     },
+    `Tide Notes is a field log for a harbor sensor kit.
+
+## Who it is for
+
+A person who wants daily tide, wind, and battery readings with a short weekly note.
+
+## What success looks like
+
+The readings table, the kit drawing, and the week 12 log describe the same harbor kit.
+`
+    ),
+    withDesign(
     {
       owner: "demo",
       name: "private-drafts",
@@ -349,6 +448,17 @@ Try a slower blink on the far buoy.
         ["Keep the first private sketch", 6],
       ],
     },
+    `Private drafts hold unpublished sketches on the demo desk.
+
+## Who it is for
+
+The owner, after login. Visitors should not see this room.
+
+## What success looks like
+
+The ferry-light idea stays private until the owner is ready to open it.
+`
+    ),
   ];
 }
 

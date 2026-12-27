@@ -2,7 +2,7 @@
   "name": "octopus-studio",
   "version": "1.0.0",
   "private": true,
-  "description": "Deployed full-stack repository studio with login, public and private rooms, files, and commits.",
+  "description": "Design and AI first product studio. GitHub is code first. Rooms start from a brief, system design, and agent workflows.",
   "main": "server/index.js",
   "scripts": {
     "start": "node server/index.js",

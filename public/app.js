@@ -5,7 +5,7 @@ const state = { user: null, tourStep: null, tourRoom: null };
 const TOUR = [
   {
     title: "Welcome to your desk",
-    body: "This is your desk. Every repository you own lives here as a room. Open a room to see its files, drawings, and commits.",
+    body: "GitHub starts from code. This desk starts from product design and AI workflows. Open a room to see the brief, the system design, and the files that follow.",
     path: "/desk",
     highlight: "desk",
   },
@@ -17,13 +17,13 @@ const TOUR = [
   },
   {
     title: "Open a room of your own",
-    body: "Use Open a room to create a repository. Give it a short name, a description, and choose whether visitors can see it.",
+    body: "Use Open a room to start a product. Give it a short name, a description, and choose whether visitors can see it. The room opens with a brief and a system design.",
     path: "/new",
     highlight: "new",
   },
   {
-    title: "Keep files and leave commits",
-    body: "Inside a room, pick a file from the left, edit it, and save. When the change is ready, write a short commit message and leave the commit.",
+    title: "Design first, then keep files",
+    body: "Inside a room, start with the product brief and system design. If you own the room, run the Design, Build, and Review workflows. Then edit files and leave a commit.",
     path: "room",
     highlight: "desk",
   },
@@ -87,12 +87,36 @@ function totals(repos) {
   );
 }
 
+function githubDiffBanner() {
+  return `
+    <section class="diff-banner" aria-label="How Octopus Studio differs from GitHub">
+      <div class="diff-banner-copy">
+        <div class="kicker">Why this is not GitHub</div>
+        <h2>GitHub is code first. Octopus is design and AI first.</h2>
+        <p>GitHub starts from a repository and source files. Octopus starts from a product brief, a system design, and agent workflows. Code is attached after that design.</p>
+      </div>
+      <div class="diff-banner-grid">
+        <article>
+          <strong>GitHub</strong>
+          <span>Code first</span>
+          <p>Open a repository, then write or upload source files.</p>
+        </article>
+        <article class="octopus-card">
+          <strong>Octopus Studio</strong>
+          <span>Design and AI first</span>
+          <p>Open a room, write the brief, run Design, Build, and Review, then attach code.</p>
+        </article>
+      </div>
+    </section>
+  `;
+}
+
 function siteFoot() {
   return `
     <footer class="site-foot">
       <div>
         <strong>Octopus Studio</strong>
-        <span>A quieter home for the code you keep.</span>
+        <span>GitHub is code first. Octopus is design and AI first.</span>
       </div>
       <div class="site-foot-links">
         <a href="/explore" data-link>Public rooms</a>
@@ -117,7 +141,7 @@ function shell(content, active) {
           ${octopus("mark")}
           <div>
             <strong>Octopus Studio</strong>
-            <small>rooms for repositories</small>
+            <small>design and AI first</small>
           </div>
         </a>
         <nav class="nav">
@@ -189,6 +213,7 @@ function shell(content, active) {
         </div>
       </aside>
       <main class="main">
+        ${user ? githubDiffBanner() : ""}
         <div class="main-body">${content}</div>
         ${siteFoot()}
       </main>
@@ -247,6 +272,13 @@ function peopleStrip(people) {
   `;
 }
 
+function folderRank(folder) {
+  if (folder === "design") return 0;
+  if (folder === "agents") return 1;
+  if (folder === "") return 2;
+  return 3;
+}
+
 function fileTree(files, repoId, selectedId) {
   const groups = new Map();
   for (const file of files) {
@@ -256,6 +288,7 @@ function fileTree(files, repoId, selectedId) {
     groups.get(folder).push(file);
   }
   return [...groups.entries()]
+    .sort((a, b) => folderRank(a[0]) - folderRank(b[0]) || a[0].localeCompare(b[0]))
     .map(([folder, items]) => {
       const links = items
         .map((item) => {
@@ -276,26 +309,68 @@ function isImagePath(filePath) {
 }
 
 function renderMarkdown(text) {
-  const lines = escapeHtml(text).split("\n");
+  const fences = [];
+  const source = String(text).replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+    const index = fences.length;
+    fences.push({ lang, code: code.replace(/\n$/, "") });
+    return `\n@@FENCE${index}@@\n`;
+  });
+  const lines = escapeHtml(source).split("\n");
   const html = [];
   let listOpen = false;
+  let tableOpen = false;
   const closeList = () => {
     if (listOpen) {
       html.push("</ul>");
       listOpen = false;
     }
   };
+  const closeTable = () => {
+    if (tableOpen) {
+      html.push("</tbody></table>");
+      tableOpen = false;
+    }
+  };
   for (const line of lines) {
-    if (/^### /.test(line)) {
+    const fence = line.match(/^@@FENCE(\d+)@@$/);
+    if (fence) {
       closeList();
+      closeTable();
+      const block = fences[Number(fence[1])];
+      if (block.lang === "mermaid") {
+        html.push(`<pre class="mermaid">${escapeHtml(block.code)}</pre>`);
+      } else {
+        html.push(`<pre><code>${escapeHtml(block.code)}</code></pre>`);
+      }
+    } else if (/^### /.test(line)) {
+      closeList();
+      closeTable();
       html.push(`<h3>${line.slice(4)}</h3>`);
     } else if (/^## /.test(line)) {
       closeList();
+      closeTable();
       html.push(`<h2>${line.slice(3)}</h2>`);
     } else if (/^# /.test(line)) {
       closeList();
+      closeTable();
       html.push(`<h1>${line.slice(2)}</h1>`);
+    } else if (/^\|/.test(line)) {
+      closeList();
+      const cells = line
+        .split("|")
+        .slice(1, -1)
+        .map((cell) => cell.trim());
+      if (cells.every((cell) => /^:?-+:?$/.test(cell))) continue;
+      if (!tableOpen) {
+        html.push("<table><thead><tr>");
+        html.push(cells.map((cell) => `<th>${cell}</th>`).join(""));
+        html.push("</tr></thead><tbody>");
+        tableOpen = true;
+      } else {
+        html.push(`<tr>${cells.map((cell) => `<td>${cell}</td>`).join("")}</tr>`);
+      }
     } else if (/^\- /.test(line) || /^\d+\. /.test(line)) {
+      closeTable();
       if (!listOpen) {
         html.push("<ul>");
         listOpen = true;
@@ -303,16 +378,32 @@ function renderMarkdown(text) {
       html.push(`<li>${line.replace(/^\- /, "").replace(/^\d+\. /, "")}</li>`);
     } else if (!line.trim()) {
       closeList();
+      closeTable();
     } else {
       closeList();
+      closeTable();
       html.push(`<p>${line}</p>`);
     }
   }
   closeList();
+  closeTable();
   return html
     .join("")
     .replace(/!\[(.*?)\]\((.*?)\)/g, '<img src="$2" alt="$1" />')
     .replace(/`([^`]+)`/g, "<code>$1</code>");
+}
+
+async function drawMermaid() {
+  if (!window.mermaid) return;
+  const nodes = document.querySelectorAll(".markdown .mermaid");
+  if (!nodes.length) return;
+  try {
+    await window.mermaid.run({ nodes });
+  } catch (err) {
+    nodes.forEach((node) => {
+      node.classList.add("mermaid-fallback");
+    });
+  }
 }
 
 function filePreview(file, canEdit) {
@@ -375,8 +466,8 @@ async function renderHome() {
       <section class="hero">
         <div class="hero-copy">
           <div class="kicker">Octopus Studio</div>
-          <h1>A quieter home for the code you keep.</h1>
-          <p class="lede">Log in, open a room, keep files, and leave commits. Visitors can walk through public work without an account.</p>
+          <h1>GitHub is code first. Octopus is design and AI first.</h1>
+          <p class="lede">Open a room from a product brief, a system design, and agentic workflows. Code is attached after the design. Visitors can walk through public work without an account.</p>
           <div class="actions">
             ${
               state.user
@@ -402,22 +493,41 @@ async function renderHome() {
         <div><strong>${count.files}</strong><span>Files on those rooms</span></div>
         <div><strong>${count.commits}</strong><span>Commits left</span></div>
       </div>
-      <div class="feature-grid">
+      <div class="compare-grid">
+        <article class="compare-card">
+          <div class="kicker">GitHub</div>
+          <h2>Code first</h2>
+          <p>A repository starts from source files. Design, if it exists, usually comes later.</p>
+        </article>
+        <article class="compare-card octopus-card">
+          <div class="kicker">Octopus Studio</div>
+          <h2>Design and AI first</h2>
+          <p>A room starts from a brief, a system design, and agent workflows. Code is generated or attached after that.</p>
+        </article>
+      </div>
+      <div class="page-head">
+        <div>
+          <div class="kicker">Agentic workflows</div>
+          <h2>Design, build, then review</h2>
+          <p class="lede">Each room has studio agents. They read the design files and write the next artifacts. The owner still reviews and commits.</p>
+        </div>
+      </div>
+      <div class="feature-grid workflow-grid">
         <article>
-          <strong>Rooms</strong>
-          <p>Each repository is a room with files, drawings, and a short history.</p>
+          <strong>Design workflow</strong>
+          <p>Reads the brief and writes the system design, pipeline notes, and workflow file.</p>
         </article>
         <article>
-          <strong>Desks</strong>
-          <p>Every person keeps a desk. Public rooms can be opened by anyone.</p>
+          <strong>Build workflow</strong>
+          <p>Reads the system design and writes starter files after the design exists.</p>
         </article>
         <article>
-          <strong>Commits</strong>
-          <p>Save a file, write a short message, and leave the change on the room.</p>
+          <strong>Review workflow</strong>
+          <p>Checks the room and writes a review the owner can act on before committing.</p>
         </article>
         <article>
-          <strong>Visitors</strong>
-          <p>Walk through open rooms first. Log in only when you want to edit.</p>
+          <strong>Code after</strong>
+          <p>Starter files and commits follow the workflows. This studio is not fully no-code.</p>
         </article>
       </div>
       <div class="page-head">
@@ -461,7 +571,7 @@ async function renderExplore() {
         <div>
           <div class="kicker">Explore</div>
           <h1>Public rooms</h1>
-          <p class="lede">Open any room to read the files. You can look without changing the work.</p>
+          <p class="lede">Open any room to read the brief, the system design, and the files. You can look without changing the work.</p>
         </div>
       </div>
       <div class="stat-row">
@@ -517,7 +627,7 @@ async function renderDesk() {
         <div>
           <div class="kicker">My desk</div>
           <h1>Your rooms</h1>
-          <p class="lede">Open a room to edit files and leave commits. Private rooms stay here until you open them.</p>
+          <p class="lede">Open a room to write the brief, run the agent workflows, and then keep files. Private rooms stay here until you open them.</p>
         </div>
         <a class="btn coral" href="/new" data-link>Open a room</a>
       </div>
@@ -531,7 +641,7 @@ async function renderDesk() {
         repos.map(roomCard).join("") ||
         `<div class="empty-card panel">
            <h3>Your desk is empty</h3>
-           <p class="meta">Open the first room to keep files and leave commits.</p>
+           <p class="meta">Open the first room to write a brief and a system design.</p>
            <a class="btn coral" href="/new" data-link>Open a room</a>
          </div>`
       }</div>
@@ -544,7 +654,7 @@ async function renderDesk() {
       <div class="feature-grid desk-next">
         <article>
           <strong>Open a room</strong>
-          <p>Create a repository, add files, and leave the first commit.</p>
+          <p>Start a product room with a brief, a system design, and agent workflows.</p>
           <a class="btn coral" href="/new" data-link>Open a room</a>
         </article>
         <article>
@@ -572,14 +682,16 @@ function renderAuth(mode) {
   const signup = mode === "signup";
   app.innerHTML = `
     <div class="auth-wrap">
+      ${githubDiffBanner()}
       <section class="auth-card">
         <div class="auth-side">
           <a class="auth-back" href="/" data-link>Back to harbor</a>
           ${octopus("auth")}
           <div class="kicker">Octopus Studio</div>
           <h1>${signup ? "Make a desk." : "Come back to your desk."}</h1>
-          <p>Log in to open rooms, keep files, and leave commits. Visitors can still walk through public rooms without an account.</p>
+          <p>Log in to open design-first rooms, run the agent workflows, and leave commits. Visitors can still walk through public rooms without an account.</p>
           <ul class="auth-points">
+            <li>GitHub starts from code. Octopus starts from design and AI</li>
             <li>Public rooms stay open to visitors</li>
             <li>Private rooms stay on your desk</li>
             <li>Demo login: demo / octopus</li>
@@ -645,7 +757,7 @@ function renderNew() {
       <div class="page-head">
         <div>
           <div class="kicker">New room</div>
-          <h1>Open a repository</h1>
+          <h1>Open a product room</h1>
         </div>
       </div>
       <div class="new-layout">
@@ -675,11 +787,11 @@ function renderNew() {
               <span class="pill" id="preview-pill">Open room</span>
               <h3 id="preview-name">harbor-notes</h3>
               <p class="meta" id="preview-description">What lives in this room?</p>
-              <p class="meta room-meta">${state.user.username} · 1 file · 1 commit</p>
+              <p class="meta room-meta">${state.user.username} · 5 files · 1 commit</p>
             </div>
           </div>
           <h3>What lives here</h3>
-          <p class="meta">A room is one repository. After you create it, add files, save edits, and leave commits.</p>
+          <p class="meta">A room starts with a brief, a system design, and agent workflows. Code and commits come after that.</p>
           <p class="meta">Open rooms appear on Explore. Private rooms stay on your desk until you open them.</p>
         </aside>
       </div>
@@ -689,8 +801,8 @@ function renderNew() {
           <p>Use a short name such as harbor-notes. Letters, numbers, dots, and hyphens work.</p>
         </article>
         <article>
-          <strong>First file</strong>
-          <p>Every new room starts with a README.md you can edit right away.</p>
+          <strong>First files</strong>
+          <p>Every new room starts with design/brief.md, design/system.md, and agents/workflows.md.</p>
         </article>
         <article>
           <strong>Open or private</strong>
@@ -740,9 +852,24 @@ function renderNew() {
 }
 
 async function renderRepo(id, fileId) {
-  const data = await api(`/api/repos/${id}`);
+  const [data, workflowData] = await Promise.all([
+    api(`/api/repos/${id}`),
+    api("/api/workflows"),
+  ]);
+  const brief = data.files.find((item) => item.path === "design/brief.md");
+  const system = data.files.find((item) => item.path === "design/system.md");
+  const pipeline = data.files.find((item) => item.path === "agents/pipeline.md");
+  const workflowsFile = data.files.find((item) => item.path === "agents/workflows.md");
+  const review = data.files.find((item) => item.path === "agents/review.md");
+  const starter = data.files.find((item) => item.path.startsWith("src/"));
   const readme = data.files.find((item) => item.path === "README.md");
-  const selectedId = fileId || (readme && readme.id) || (data.files[0] && data.files[0].id);
+  const workflows = workflowData.workflows || [];
+  const selectedId =
+    fileId ||
+    (brief && brief.id) ||
+    (system && system.id) ||
+    (readme && readme.id) ||
+    (data.files[0] && data.files[0].id);
   let file = null;
   if (selectedId) {
     file = (await api(`/api/repos/${id}/files/${selectedId}`)).file;
@@ -775,6 +902,40 @@ async function renderRepo(id, fileId) {
               data.repo.name.slice(0, 2)
             )}</span></div>`
       }
+      <div class="pipeline-strip panel">
+        <div>
+          <div class="kicker">Design and AI first</div>
+          <p class="meta">Brief, then system design, then agent workflows. Code comes after that.</p>
+        </div>
+        <ol class="pipeline-steps">
+          <li class="${brief ? "done" : ""}">Product brief</li>
+          <li class="${system ? "done" : ""}">System design</li>
+          <li class="${workflowsFile || pipeline ? "done" : ""}">Agent workflows</li>
+          <li class="${starter ? "done" : ""}">Code and commits</li>
+        </ol>
+      </div>
+      <div class="workflow-board">
+        ${workflows
+          .map((workflow) => {
+            const done =
+              (workflow.id === "design" && system) ||
+              (workflow.id === "build" && starter) ||
+              (workflow.id === "review" && review);
+            return `
+              <article class="panel workflow-card">
+                <div class="kicker">${done ? "Ready" : "Workflow"}</div>
+                <h3>${workflow.name}</h3>
+                <p class="meta">${workflow.summary}</p>
+                ${
+                  data.can_edit
+                    ? `<button class="btn coral" type="button" data-workflow="${workflow.id}">Run ${workflow.name.replace(" workflow", "")}</button>`
+                    : `<p class="meta">Log in as the owner to run this workflow.</p>`
+                }
+              </article>
+            `;
+          })
+          .join("")}
+      </div>
       <div class="split">
         <aside class="panel">
           <h3>Files</h3>
@@ -877,6 +1038,26 @@ async function renderRepo(id, fileId) {
       render();
     });
   }
+
+  document.querySelectorAll("[data-workflow]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const workflowId = button.dataset.workflow;
+      button.disabled = true;
+      button.textContent = "Running…";
+      try {
+        const result = await api(`/api/repos/${id}/workflows/${workflowId}`, {
+          method: "POST",
+          body: "{}",
+        });
+        if (result.file_id) go(`/r/${id}/file/${result.file_id}`);
+        else render();
+      } catch (err) {
+        button.disabled = false;
+        button.textContent = "Run again";
+        alert(err.message);
+      }
+    });
+  });
 }
 
 async function renderProfile(username) {
@@ -1018,6 +1199,7 @@ async function render() {
   }
   renderTour();
   mountOctopuses();
+  drawMermaid();
 }
 
 document.addEventListener("click", (event) => {
@@ -1057,4 +1239,5 @@ document.addEventListener("click", async (event) => {
 });
 
 window.addEventListener("popstate", render);
+window.addEventListener("mermaid-ready", drawMermaid);
 render();

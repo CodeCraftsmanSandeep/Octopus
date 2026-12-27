@@ -4,6 +4,7 @@ const crypto = require("crypto");
 const express = require("express");
 const { openDb, hashPassword, verifyPassword, now } = require("./db");
 const { repos: demoRepos } = require("./demo-catalog");
+const { starterFiles, upsertPlan, runWorkflow, WORKFLOWS } = require("./design-agent");
 
 const coverByRepo = Object.fromEntries(
   demoRepos().map((repo) => [`${repo.owner}/${repo.name}`, repo.cover || ""])
@@ -129,6 +130,10 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true, app: "Octopus Studio" });
 });
 
+app.get("/api/workflows", (_req, res) => {
+  res.json({ workflows: WORKFLOWS });
+});
+
 app.get("/api/me", (req, res) => {
   res.json({ user: publicUser(currentUser(req)) });
 });
@@ -224,7 +229,7 @@ app.post("/api/repos", (req, res) => {
   const isPublic = req.body.is_public === false ? 0 : 1;
   if (!validRepoName(name)) {
     return res.status(400).json({
-      error: "Use a short repository name with letters, numbers, dots, or hyphens.",
+      error: "Use a short room name with letters, numbers, dots, or hyphens.",
     });
   }
   try {
@@ -236,19 +241,19 @@ app.post("/api/repos", (req, res) => {
       )
       .run(user.id, name, description, isPublic, stamp, stamp);
     const repoId = Number(result.lastInsertRowid);
-    db.prepare("INSERT INTO files (repo_id, path, content, updated_at) VALUES (?, ?, ?, ?)").run(
-      repoId,
-      "README.md",
-      `# ${name}\n\n${description || "A new room in Octopus Studio."}\n`,
-      stamp
+    const insertFile = db.prepare(
+      "INSERT INTO files (repo_id, path, content, updated_at) VALUES (?, ?, ?, ?)"
     );
+    for (const [filePath, content] of Object.entries(starterFiles(name, description))) {
+      insertFile.run(repoId, filePath, content, stamp);
+    }
     db.prepare(
       "INSERT INTO commits (repo_id, author_id, message, created_at) VALUES (?, ?, ?, ?)"
-    ).run(repoId, user.id, "Open the repository", stamp);
+    ).run(repoId, user.id, "Open the product room", stamp);
     const repo = db.prepare("SELECT * FROM repos WHERE id = ?").get(repoId);
     res.json({ repo: repoPayload(repo) });
   } catch (err) {
-    res.status(409).json({ error: "You already have a repository with that name." });
+    res.status(409).json({ error: "You already have a room with that name." });
   }
 });
 
@@ -329,6 +334,76 @@ app.put("/api/repos/:id/files/:fileId", (req, res) => {
   );
   db.prepare("UPDATE repos SET updated_at = ? WHERE id = ?").run(stamp, repo.id);
   res.json({ file: db.prepare("SELECT * FROM files WHERE id = ?").get(file.id) });
+});
+
+function applyWorkflow(repo, user, workflowId, commitMessage) {
+  const files = db
+    .prepare("SELECT id, path, content FROM files WHERE repo_id = ? ORDER BY path")
+    .all(repo.id);
+  const plan = workflowId === "design" ? upsertPlan(files, repo) : runWorkflow(workflowId, files, repo);
+  if (!plan) return null;
+  const stamp = now();
+  const insertFile = db.prepare(
+    "INSERT INTO files (repo_id, path, content, updated_at) VALUES (?, ?, ?, ?)"
+  );
+  const updateFile = db.prepare("UPDATE files SET content = ?, updated_at = ? WHERE id = ?");
+  const existing = new Map(files.map((file) => [file.path, file]));
+  for (const file of plan.files) {
+    const current = existing.get(file.path);
+    if (!current) insertFile.run(repo.id, file.path, file.content, stamp);
+    else if (plan.changed.includes(file.path)) updateFile.run(file.content, stamp, current.id);
+  }
+  db.prepare(
+    "INSERT INTO commits (repo_id, author_id, message, created_at) VALUES (?, ?, ?, ?)"
+  ).run(repo.id, user.id, commitMessage, stamp);
+  db.prepare("UPDATE repos SET updated_at = ? WHERE id = ?").run(stamp, repo.id);
+  return plan;
+}
+
+function workflowTarget(repoId, workflowId) {
+  const pathByWorkflow = {
+    design: "design/system.md",
+    build: "src/product.js",
+    review: "agents/review.md",
+  };
+  return db
+    .prepare("SELECT id, path FROM files WHERE repo_id = ? AND path = ?")
+    .get(repoId, pathByWorkflow[workflowId] || "design/system.md");
+}
+
+app.post("/api/repos/:id/pipeline", (req, res) => {
+  const user = requireUser(req, res);
+  if (!user) return;
+  const repo = db.prepare("SELECT * FROM repos WHERE id = ?").get(Number(req.params.id));
+  if (!repo || repo.owner_id !== user.id) {
+    return res.status(404).json({ error: "Repository not found." });
+  }
+  const plan = applyWorkflow(repo, user, "design", "Run the design workflow");
+  const target = workflowTarget(repo.id, "design");
+  res.json({
+    ok: true,
+    changed: plan.changed,
+    system_file_id: target ? target.id : null,
+  });
+});
+
+app.post("/api/repos/:id/workflows/:workflowId", (req, res) => {
+  const user = requireUser(req, res);
+  if (!user) return;
+  const repo = db.prepare("SELECT * FROM repos WHERE id = ?").get(Number(req.params.id));
+  if (!repo || repo.owner_id !== user.id) {
+    return res.status(404).json({ error: "Repository not found." });
+  }
+  const workflow = WORKFLOWS.find((item) => item.id === req.params.workflowId);
+  if (!workflow) return res.status(404).json({ error: "Workflow not found." });
+  const plan = applyWorkflow(repo, user, workflow.id, `Run the ${workflow.name.toLowerCase()}`);
+  const target = workflowTarget(repo.id, workflow.id);
+  res.json({
+    ok: true,
+    workflow: workflow.id,
+    changed: plan.changed,
+    file_id: target ? target.id : null,
+  });
 });
 
 app.post("/api/repos/:id/commits", (req, res) => {
