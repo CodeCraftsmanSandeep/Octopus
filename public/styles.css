@@ -21,7 +21,7 @@ html,
 body {
   margin: 0;
   min-height: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
@@ -56,6 +56,7 @@ h3 {
   min-height: 100vh;
   display: grid;
   grid-template-columns: var(--rail) minmax(0, 1fr);
+  align-items: start;
   max-width: 100%;
 }
 
@@ -67,6 +68,7 @@ h3 {
   display: flex;
   flex-direction: column;
   gap: 20px;
+  height: 100vh;
   min-height: 100vh;
   position: sticky;
   top: 0;
@@ -279,6 +281,7 @@ h3 {
   flex-direction: column;
   gap: 4px;
   min-height: 0;
+  overflow: auto;
 }
 
 .rail-rooms small {
@@ -315,6 +318,37 @@ h3 {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.rail-github {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+.rail-github svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.rail-github strong,
+.rail-github small {
+  display: block;
+}
+
+.rail-github strong {
+  font-size: 13px;
+}
+
+.rail-github small {
+  color: var(--ink-soft);
+  font-size: 12px;
 }
 
 .rail-demo,
@@ -1099,6 +1133,25 @@ textarea {
   margin-bottom: 4px;
 }
 
+.repo-note {
+  display: block;
+  margin-top: 8px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.repo-note a {
+  color: var(--ink);
+}
+
+.auth-side .repo-note {
+  color: rgba(246, 240, 230, 0.78);
+}
+
+.auth-side .repo-note a {
+  color: #f6f0e6;
+}
+
 .site-foot-links {
   display: flex;
   gap: 16px;
@@ -1188,7 +1241,10 @@ textarea {
   }
 
   .rail {
-    position: static;
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    height: auto;
     max-height: none;
     min-height: 0;
     border-right: 0;
